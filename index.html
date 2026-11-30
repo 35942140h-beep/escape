@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신탄진 방탈출</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .brand-bar { margin-bottom: 10px; }
+    .brand-title { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); }
+    .topbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn { background: #334155; color: var(--text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn.active, .btn.primary { background: var(--accent); color: #0f172a; }
+    .btn.ok { background: var(--ok); color: #0f172a; }
+    .btn.warn { background: var(--warn); color: #0f172a; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 14px; border: 1px solid #334155; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: var(--text); margin-top: 6px;
+    }
+    textarea { min-height: 60px; resize: vertical; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .qr-box { background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 12px; text-align: center; }
+    .qr-box img { width: 148px; height: 148px; background: #fff; padding: 6px; border-radius: 8px; }
+    .box { background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 14px; margin-top: 10px; line-height: 1.55; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; background: #334155; color: var(--accent); font-weight: 700; }
+    .chip { display: inline-block; padding: 3px 9px; border-radius: 6px; background: #1e293b; border: 1px solid #475569; margin-right: 6px; font-weight: 700; color: var(--accent); }
+    .secret { background: #172554; border: 1px solid #3b82f6; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .math-display { font-size: 1.3rem; font-weight: 800; color: var(--accent); padding: 12px; background: #1e293b; border-radius: 10px; border: 1px solid #334155; margin-top: 10px; text-align: center; }
+    .code-inputs { display: grid; grid-template-columns: repeat(4, 72px); gap: 10px; justify-content: start; margin-top: 10px; }
+    .code-inputs input { text-align: center; font-size: 1.5rem; font-weight: 800; padding: 12px 6px; }
+    .ending-box { text-align: center; padding: 24px 16px; }
+    .ending-img { max-width: 100%; max-height: 420px; border-radius: 14px; border: 2px solid var(--ok); margin-top: 14px; object-fit: contain; }
+    .t5 { color: var(--warn); font-weight: 700; }
+    .t8 { color: var(--err); font-weight: 700; }
+    .hidden { display: none; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print { display: none !important; }
+      .card, .qr-box { background: #fff; color: #000; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand-bar no-print">
+    <h1 class="brand-title">신탄진 방탈출</h1>
+  </div>
+
+  <div class="topbar no-print">
+    <div>
+      <button type="button" class="btn active" id="tabPlayer" onclick="switchMode('player')">참가자 화면</button>
+      <button type="button" class="btn" id="tabFinal" onclick="switchMode('final')">최종 4자리 암호</button>
+      <button type="button" class="btn" id="tabAgent" onclick="requestProtectedMode('agent')">진행요원 화면</button>
+      <button type="button" class="btn" id="tabMaster" onclick="requestProtectedMode('master')">마스터 관리</button>
+    </div>
+    <div id="teamSelector">
+      <button type="button" class="btn active" onclick="selectTeam(1)">1팀</button>
+      <button type="button" class="btn" onclick="selectTeam(2)">2팀</button>
+      <button type="button" class="btn" onclick="selectTeam(3)">3팀</button>
+    </div>
+  </div>
+
+  <!-- 1. 참가자 화면 -->
+  <section id="playerView">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="badge" id="pBadge">1팀</span>
+        <span class="muted" id="pStageInfo">스테이지 1 / 3</span>
+      </div>
+      <h2 id="pTitle" style="margin:10px 0 6px;">미션 준비 중</h2>
+      <p id="pDesc" style="line-height:1.6; margin:0 0 12px;"></p>
+
+      <div id="pQrArea" class="hidden">
+        <div class="box" id="pQrClue"></div>
+      </div>
+
+      <div id="pChosungArea" class="hidden">
+        <div class="box" style="text-align:center;">
+          <div class="muted">제시 초성</div>
+          <div id="pChosungDisplay" style="font-size:2rem; font-weight:800; letter-spacing:8px; color:var(--accent); margin:6px 0;"></div>
+          <div class="muted hidden" id="pChosungHint"></div>
+        </div>
+      </div>
+
+      <div id="pNumArea" class="hidden">
+        <div class="box">
+          <div id="pNumGuide"></div>
+          <div class="muted" id="pNumHint" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;" class="no-print">
+        <label class="muted" id="pAnswerLabel">정답 입력</label>
+        <input id="pAnswerInput" type="text" placeholder="정답을 입력하세요" onkeydown="if(event.key==='Enter') submitPlayerAnswer()" />
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn primary" onclick="submitPlayerAnswer()">정답 제출</button>
+          <button type="button" class="btn" id="btnPrevStage" onclick="stepStage(state.team, -1)">이전 스테이지로 돌아가기</button>
+          <button type="button" class="btn" id="btnNextStage" onclick="stepStage(state.team, 1)">다음 스테이지로 넘기기</button>
+          <button type="button" class="btn ok" onclick="switchMode('final')">4자리 비밀번호 풀러 가기</button>
+        </div>
+        <p id="pFeedback" class="muted" style="margin-top:8px;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 최종 4자리 비밀번호 & 엔딩 화면 -->
+  <section id="finalView" class="hidden">
+    <div id="finalPuzzleCard" class="card">
+      <span class="badge" id="fTeamBadge">1팀 · FINAL CODE</span>
+      <h2 style="margin:10px 0 6px;">최종 4자리 비밀번호 완성</h2>
+      <p class="muted" style="margin:0 0 14px; line-height:1.55;">
+        미션 단서와 진행요원의 안내를 바탕으로 4자리 비밀번호를 완성하세요.
+      </p>
+
+      <div class="box">
+        <div><b>① 첫째 자리:</b> 숫자 문제에 사용된 숫자 중 가장 작은 숫자</div>
+        <div style="margin-top:6px;"><b>② 둘째 자리:</b> 초성 퀴즈에서 지정한 번째 초성의 한글 자음 순서(1의 자리)</div>
+        <div style="margin-top:6px;"><b>③ 셋째 자리:</b> QR 단서 문제 정답 단어의 형태소 개수</div>
+        <div style="margin-top:6px;"><b>④ 넷째 자리:</b> 진행요원이 제시하는 단서</div>
+      </div>
+
+      <div class="code-inputs">
+        <input id="code1" type="text" maxlength="1" inputmode="numeric" oninput="moveCodeFocus(1)" />
+        <input id="code2" type="text" maxlength="1" inputmode="numeric" oninput="moveCodeFocus(2)" />
+        <input id="code3" type="text" maxlength="1" inputmode="numeric" oninput="moveCodeFocus(3)" />
+        <input id="code4" type="text" maxlength="1" inputmode="numeric" onkeydown="if(event.key==='Enter') checkFinalCode()" />
+      </div>
+
+      <div style="margin-top:14px;">
+        <button type="button" class="btn primary" onclick="checkFinalCode()">최종 비밀번호 잠금 해제</button>
+      </div>
+      <p id="fFeedback" class="muted" style="margin-top:8px;"></p>
+    </div>
+
+    <div id="endingCard" class="card ending-box hidden">
+      <span class="badge" style="background:var(--ok); color:#0f172a;">MISSION CLEAR</span>
+      <h1 style="margin:10px 0 6px;" id="endingTitle">축하합니다!</h1>
+      <p class="muted" id="endingDesc" style="margin:0 auto; max-width:600px;"></p>
+      <img id="endingImage" class="ending-img hidden" alt="엔딩 화면 이미지" />
+      <div id="endingNoImgNotice" class="muted" style="margin-top:12px;">마스터 관리에서 엔딩 사진을 업로드하면 이곳에 표시됩니다.</div>
+      <div style="margin-top:18px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" onclick="switchMode('player')">미션 화면으로 돌아가기</button>
+        <button type="button" class="btn warn" onclick="resetTeamEnding()">엔딩 상태 되돌리기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 진행요원 화면 -->
+  <section id="agentView" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <span class="badge" id="aBadge">1팀 · 스테이지 1 / 3</span>
+          <h2 style="margin:6px 0 0;" id="aTimeSummary">현 스테이지 00:00 · 누적 00:00</h2>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn ok" id="aBtnTimer" onclick="toggleTeamTimer(state.team)">타이머 시작</button>
+          <button type="button" class="btn" onclick="resetTeamTimer(state.team)">리셋</button>
+          <button type="button" class="btn" id="aBtnPrev" onclick="stepAgentStage(state.team, -1)">이전 문제</button>
+          <button type="button" class="btn" id="aBtnNext" onclick="stepAgentStage(state.team, 1)">다음 문제</button>
+        </div>
+      </div>
+
+      <div class="box" id="aStageContentBox" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- 4. 마스터 관리 화면 -->
+  <section id="masterView" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <span class="badge">MASTER SUMMARY</span>
+          <h2 style="margin:6px 0 0;">전체 팀 타이머 & 확정 4자리 암호</h2>
+          <p class="muted" style="margin:4px 0 0;">5분 경과: 1차 힌트 권장 · 8분 경과: 2차 힌트/AI 허용·직접 풀이 유도</p>
+        </div>
+        <button type="button" class="btn warn no-print" onclick="resetAllGameData()">전체 초기화</button>
+      </div>
+      <div class="row" id="masterTeamCards" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card no-print">
+      <h3>팀별 4번째 자리 비밀번호 힌트 설정</h3>
+      <div class="row">
+        <div>
+          <label class="muted">대상 팀</label>
+          <select id="mHintTeamSelect" onchange="loadHintSettingsToEditor()">
+            <option value="1">1팀</option>
+            <option value="2">2팀</option>
+            <option value="3">3팀</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">4번째 자리 힌트 (6종 중 선택)</label>
+          <select id="mHint4Select" onchange="onMasterHint4Change()"></select>
+        </div>
+      </div>
+      <div id="mHint4Preview" class="secret"></div>
+      <div style="margin-top:8px;">
+        <button type="button" class="btn" onclick="regenerateMathOneHint(Number(document.getElementById('mHintTeamSelect').value))">6번 고난도 수학식(=1) 새로 생성</button>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <h3>엔딩 화면 사진 설정</h3>
+      <input id="mEndingFileInput" type="file" accept="image/*" onchange="handleEndingImageUpload(event)" />
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn warn" onclick="clearEndingImage()">엔딩 사진 제거</button>
+        <button type="button" class="btn ok" onclick="previewEndingScreen()">선택 팀 엔딩 미리보기</button>
+      </div>
+      <p id="mEndingStatus" class="muted" style="margin-top:6px;"></p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <span class="badge">QR GENERATOR</span>
+          <h3 style="margin:6px 0 0;">방 배치용 QR코드 (QR 1 · QR 2 · QR 3)</h3>
+        </div>
+        <button type="button" class="btn ok no-print" onclick="window.print()">QR코드 인쇄하기</button>
+      </div>
+      <div class="no-print" style="margin-top:10px;">
+        <label class="muted">기본 페이지 URL</label>
+        <input id="mBaseUrlInput" type="text" oninput="updateQrCodes()" />
+      </div>
+      <div class="qr-grid" style="margin-top:12px;">
+        <div class="qr-box"><b>QR코드 1</b><br/><img id="qrImg1" alt="QR 1" /><div class="muted" id="qrUrl1" style="font-size:0.75rem; word-break:break-all; margin-top:6px;"></div></div>
+        <div class="qr-box"><b>QR코드 2</b><br/><img id="qrImg2" alt="QR 2" /><div class="muted" id="qrUrl2" style="font-size:0.75rem; word-break:break-all; margin-top:6px;"></div></div>
+        <div class="qr-box"><b>QR코드 3</b><br/><img id="qrImg3" alt="QR 3" /><div class="muted" id="qrUrl3" style="font-size:0.75rem; word-break:break-all; margin-top:6px;"></div></div>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <h3>팀별 3문제 세트 작성 · 외부 문제 테이블 추가</h3>
+      <div style="margin-bottom:12px;">
+        <label class="muted">외부 문제 테이블 불러오기 (JSON 배열 — 기존 테이블에 추가)</label>
+        <input id="mExternalTableInput" type="file" accept=".json,application/json" onchange="importExternalProblemTable(event)" />
+        <p id="mExternalTableStatus" class="muted" style="margin:6px 0 0;"></p>
+      </div>
+
+      <div class="row">
+        <div>
+          <label class="muted">대상 팀</label>
+          <select id="mTeamSelect" onchange="onEditorSelectionChange()"></select>
+        </div>
+        <div>
+          <label class="muted">문제 슬롯 (1~3번 문제)</label>
+          <select id="mSlotSelect" onchange="onEditorSelectionChange()">
+            <option value="0">1번 문제</option>
+            <option value="1">2번 문제</option>
+            <option value="2">3번 문제</option>
+          </select>
+        </div>
+        <div>
+          <label class="muted">문제 테이블 불러오기</label>
+          <select id="mPresetSelect" onchange="applyPresetToEditor()"></select>
+        </div>
+        <div>
+          <label class="muted">문제 유형</label>
+          <select id="mTypeSelect" onchange="toggleEditorFields()">
+            <option value="qr">QR 단서 추리</option>
+            <option value="chosung">초성 퀴즈</option>
+            <option value="number">목표 숫자 조합식</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="editQrFields" style="margin-top:12px;">
+        <label class="muted">정답 단어</label>
+        <input id="mQrAnswer" type="text" />
+        <label class="muted">형태소 개수 (3번째 자릿수)</label>
+        <input id="mQrMorphemeCount" type="number" min="1" max="9" />
+        <label class="muted">QR 1 문장</label>
+        <input id="mQr1" type="text" />
+        <label class="muted">QR 2 문장</label>
+        <input id="mQr2" type="text" />
+        <label class="muted">QR 3 문장</label>
+        <textarea id="mQr3"></textarea>
+      </div>
+
+      <div id="editChosungFields" class="hidden" style="margin-top:12px;">
+        <div class="row">
+          <div><label class="muted">제시 초성</label><input id="mChosung" type="text" /></div>
+          <div><label class="muted">정답 단어</label><input id="mChosungAnswer" type="text" /></div>
+          <div><label class="muted">순서 확인할 초성 번째 (2번째 자릿수 · 1의 자리 적용)</label><input id="mChosungIndex" type="number" min="1" max="20" value="2" /></div>
+        </div>
+        <label class="muted">힌트 문장 (진행요원 화면에만 표시)</label>
+        <input id="mChosungHint" type="text" />
+      </div>
+
+      <div id="editNumFields" class="hidden" style="margin-top:12px;">
+        <div class="row">
+          <div><label class="muted">목표 숫자</label><input id="mNumTarget" type="number" value="25" min="1" max="999" /></div>
+          <div>
+            <label class="muted">난이도</label>
+            <select id="mNumDiff">
+              <option value="low">하 (숫자 3개)</option>
+              <option value="mid" selected>중 (숫자 4개)</option>
+              <option value="high">상 (숫자 6개)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn warn" onclick="previewGeneratedFormula()">숫자 카드 & 조합식 생성</button>
+        </div>
+        <div id="mNumSecret" class="secret"></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <button type="button" class="btn primary" onclick="saveSlotMission()">이 슬롯에 문제 저장하기</button>
+      </div>
+      <p id="mSaveMsg" class="muted" style="margin-top:8px;"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+const ACCESS_PIN = "1914";
+const STORAGE_KEY = "shintanjinEscape_v2";
+const CHOSUNG_ORDER = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const CONSONANT_RANK = {
+  "ㄱ": 1, "ㄴ": 2, "ㄷ": 3, "ㄹ": 4, "ㅁ": 5, "ㅂ": 6, "ㅅ": 7,
+  "ㅇ": 8, "ㅈ": 9, "ㅊ": 10, "ㅋ": 11, "ㅌ": 12, "ㅍ": 13, "ㅎ": 14,
+  "ㄲ": 1, "ㄸ": 3, "ㅃ": 6, "ㅆ": 7, "ㅉ": 9
+};
+const DIFF_MAP = {
+  low: { label: "하", count: 3 },
+  mid: { label: "중", count: 4 },
+  high: { label: "상", count: 6 }
+};
+const FOURTH_HINTS = [
+  { id: "h1", label: "1번 · 우리 팀 인원 - 1 (답: 4)", guide: "진행요원에게 '우리 팀 인원 - 1' 단서를 받으세요.", answer: 4 },
+  { id: "h2", label: "2번 · QR코드 총 개수 (답: 3)", guide: "진행요원에게 'QR코드 총 개수' 단서를 받으세요.", answer: 3 },
+  { id: "h3", label: "3번 · 오늘 모인 총 팀 수 × 2 (답: 6)", guide: "진행요원에게 '총 팀 수 × 2' 단서를 받으세요.", answer: 6 },
+  { id: "h4", label: "4번 · 홍지수 형제 나이 각 자릿수 합 (답: 8)", guide: "진행요원에게 '홍지수 형제 나이 각 자릿수 합' 단서를 받으세요.", answer: 8 },
+  { id: "h5", label: "5번 · 오늘 날짜 일수 각 자릿수 합 (답: 9)", guide: "진행요원에게 '오늘 날짜 일수 각 자릿수 합' 단서를 받으세요.", answer: 9 },
+  { id: "h6", label: "6번 · 고난도 임의 생성 수학 문제 (정답: 1)", guide: "다음 수학 식의 값을 구해 4번째 자리 비밀번호를 입력하세요.", answer: 1 }
+];
+const DEFAULT_TABLE = [
+  { id: "qr1", label: "[QR] 딸기", type: "qr", qrAnswer: "딸기", qrMorphemeCount: 2, qr1: "과일", qr2: "빨간색", qr3: "노란 씨앗이 바깥쪽에 노출된 작은 과일" },
+  { id: "cs1", label: "[초성] ㅇㅅㄹ", type: "chosung", chosung: "ㅇㅅㄹ", chosungAnswer: "엑슬루", chosungIndex: 2, chosungHint: "모임 공간 키워드" },
+  { id: "num1", label: "[숫자] 25 (중·4개)", type: "number", numTarget: 25, numDiff: "mid" },
+  { id: "qr2", label: "[QR] 수박", type: "qr", qrAnswer: "수박", qrMorphemeCount: 2, qr1: "여름 과일", qr2: "초록 줄무늬 껍질", qr3: "빨간 속살과 검은 씨" },
+  { id: "cs2", label: "[초성] ㅇㅇㅇ", type: "chosung", chosung: "ㅇㅇㅇ", chosungAnswer: "일요일", chosungIndex: 2, chosungHint: "모임 요일" },
+  { id: "num2", label: "[숫자] 42 (상·6개)", type: "number", numTarget: 42, numDiff: "high" }
+];
+
+let tempGeneratedNum = null;
+let unlockedStaffSession = false;
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateHardMathOneExpr() {
+  const k = randInt(2, 6);
+  const p = randInt(2, 4);
+  const logBase = randInt(2, 5);
+  const logArg = Math.pow(logBase, k);
+  const trigAngleDeg = [30, 45, 60][randInt(0, 2)];
+  const hardTemplates = [
+    `log_${logBase}(${logArg}) + (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°)) - ${k}`,
+    `((ln(e^${p}) / ${p}) * (sec^2(${trigAngleDeg}°) - tan^2(${trigAngleDeg}°)))`,
+    `((log_10(1000) - 2) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) - (2 * cos(60°))`,
+    `(((${k}^3 - ${k}^3 + 1) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) + log_${logBase}(${logArg}) - ${k})`
+  ];
+  return hardTemplates[randInt(0, hardTemplates.length - 1)];
+}
+
+function generateFormula(target, count) {
+  const ops = ["+", "-", "*"];
+  for (let i = 0; i < 2000; i++) {
+    const nums = Array.from({ length: count }, () => randInt(1, 9));
+    const chosenOps = Array.from({ length: count - 1 }, () => ops[randInt(0, ops.length - 1)]);
+    let expr = String(nums[0]);
+    for (let j = 0; j < chosenOps.length; j++) expr = `(${expr}${chosenOps[j]}${nums[j + 1]})`;
+    const cleanExpr = count <= 4 ? expr.slice(1, -1) : expr;
+    try {
+      const val = Function(`"use strict"; return (${cleanExpr});`)();
+      if (Number.isFinite(val) && Math.abs(val - target) < 1e-9) {
+        return { target, count, cards: nums, formula: cleanExpr };
+      }
+    } catch (_) {}
+  }
+  const cards = Array.from({ length: count }, (_, idx) => (idx === 0 ? target : 0));
+  return { target, count, cards, formula: cards.join("+") };
+}
+
+function makeMissionFromPreset(p) {
+  if (p.type === "qr") {
+    return {
+      type: "qr", title: "방 안 QR코드 단서 추리",
+      qrAnswer: p.qrAnswer || "",
+      qrMorphemeCount: Number(p.qrMorphemeCount) || String(p.qrAnswer || "").length || 2,
+      qr1: p.qr1 || "", qr2: p.qr2 || "", qr3: p.qr3 || "",
+      scannedQr: null, solved: false
+    };
+  }
+  if (p.type === "chosung") {
+    return {
+      type: "chosung", title: "초성 보고 단어 맞히기",
+      chosung: p.chosung || "", chosungAnswer: p.chosungAnswer || "",
+      chosungIndex: Number(p.chosungIndex) || 2, chosungHint: p.chosungHint || "",
+      solved: false
+    };
+  }
+  const numTarget = Number(p.numTarget) || 25;
+  const numDiff = DIFF_MAP[p.numDiff] ? p.numDiff : "mid";
+  const gen = generateFormula(numTarget, DIFF_MAP[numDiff].count);
+  return {
+    type: "number", title: "목표 숫자 만들기 미션",
+    numTarget: gen.target, numDiff, numCount: gen.count, numCards: gen.cards, numFormula: gen.formula,
+    solved: false
+  };
+}
+
+function getDefaultBaseUrl() {
+  try {
+    if (window.location.origin && window.location.origin !== "null") {
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+  } catch (_) {}
+  return "https://example.github.io/escape/index.html";
+}
+const defaultBaseUrl = getDefaultBaseUrl();
+
+function createInitialState() {
+  return {
+    team: 1,
+    baseUrl: defaultBaseUrl,
+    endingImageData: "",
+    problemTable: DEFAULT_TABLE.map(x => ({ ...x })),
+    teams: {
+      1: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h1", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[0]), makeMissionFromPreset(DEFAULT_TABLE[1]), makeMissionFromPreset(DEFAULT_TABLE[2])] },
+      2: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h3", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[1]), makeMissionFromPreset(DEFAULT_TABLE[2]), makeMissionFromPreset(DEFAULT_TABLE[3])] },
+      3: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h6", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[2]), makeMissionFromPreset(DEFAULT_TABLE[3]), makeMissionFromPreset(DEFAULT_TABLE[4])] }
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const fresh = createInitialState();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fresh;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.teams) return fresh;
+    if (Array.isArray(parsed.problemTable) && parsed.problemTable.length > 0) fresh.problemTable = parsed.problemTable;
+    [1, 2, 3].forEach(tid => {
+      const pt = parsed.teams[tid];
+      if (pt) {
+        const slots = Array.isArray(pt.slots) && pt.slots.length === 3
+          ? pt.slots.map((s, idx) => ({ ...fresh.teams[tid].slots[idx], ...s }))
+          : fresh.teams[tid].slots;
+        fresh.teams[tid] = { ...fresh.teams[tid], ...pt, slots, mathOneExpr: pt.mathOneExpr || generateHardMathOneExpr() };
+      }
+    });
+    fresh.team = [1, 2, 3].includes(Number(parsed.team)) ? Number(parsed.team) : 1;
+    fresh.baseUrl = parsed.baseUrl || defaultBaseUrl;
+    fresh.endingImageData = parsed.endingImageData || "";
+    return fresh;
+  } catch (_) {
+    return createInitialState();
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+}
+
+function getActiveMission(tid) {
+  const t = state.teams[tid];
+  const idx = Math.min(2, Math.max(0, (Number(t.stage) || 1) - 1));
+  return t.slots[idx];
+}
+
+function extractChosungList(str) {
+  const out = [];
+  for (const ch of String(str || "")) {
+    if (CONSONANT_RANK[ch]) { out.push(ch); continue; }
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (code >= 0 && code < 11172) {
+      const cho = CHOSUNG_ORDER[Math.floor(code / 588)];
+      if (CONSONANT_RANK[cho]) out.push(cho);
+    }
+  }
+  return out;
+}
+
+function computeFourDigitCode(tid) {
+  const t = state.teams[tid];
+  const numSlot = t.slots.find(s => s.type === "number");
+  const choSlot = t.slots.find(s => s.type === "chosung");
+  const qrSlot = t.slots.find(s => s.type === "qr");
+
+  const d1 = numSlot && Array.isArray(numSlot.numCards) && numSlot.numCards.length > 0
+    ? Math.min(...numSlot.numCards) : 1;
+
+  let rawD2 = 7;
+  if (choSlot) {
+    const list = extractChosungList(choSlot.chosung);
+    if (list.length > 0) {
+      const rawIdx = Math.max(0, (Number(choSlot.chosungIndex) || 2) - 1);
+      const cho = list[rawIdx % list.length];
+      rawD2 = CONSONANT_RANK[cho] || 7;
+    }
+  }
+
+  const d3 = qrSlot
+    ? (Number(qrSlot.qrMorphemeCount) || String(qrSlot.qrAnswer || "").trim().length || 2) : 2;
+
+  const hObj = FOURTH_HINTS.find(h => h.id === t.hint4Id) || FOURTH_HINTS[5];
+  const d4 = hObj.answer;
+  const digits = [d1, rawD2, d3, d4].map(n => Math.abs(Number(n) || 0) % 10);
+  return { d1: digits[0], d2: digits[1], d3: digits[2], d4: digits[3], code: digits.join(""), hintObj: hObj };
+}
+
+function fmtTime(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function renderPlayer() {
+  const t = state.teams[state.team];
+  const playerStage = Math.min(3, Math.max(1, Number(t.stage) || 1));
+  const m = t.slots[playerStage - 1];
+  document.getElementById("pBadge").textContent = `${state.team}팀 · ${m.type === "qr" ? "QR 단서" : m.type === "chosung" ? "초성 퀴즈" : "목표 숫자"}`;
+  document.getElementById("pStageInfo").textContent = `스테이지 ${playerStage} / 3 · ${m.solved ? "완료" : "진행 중"}`;
+  document.getElementById("pTitle").textContent = m.title;
+  document.getElementById("pAnswerInput").value = "";
+  document.getElementById("pFeedback").textContent = m.solved ? "정답 처리된 문제입니다." : "";
+  document.getElementById("btnPrevStage").disabled = playerStage <= 1;
+  document.getElementById("btnNextStage").disabled = playerStage >= 3;
+
+  document.getElementById("pQrArea").classList.toggle("hidden", m.type !== "qr");
+  document.getElementById("pChosungArea").classList.toggle("hidden", m.type !== "chosung");
+  document.getElementById("pNumArea").classList.toggle("hidden", m.type !== "number");
+
+  if (m.type === "qr") {
+    document.getElementById("pDesc").textContent = "방 안의 QR코드 1, 2, 3을 스캔해 단서를 확인하세요.";
+    document.getElementById("pAnswerLabel").textContent = "정답 단어 입력";
+    if (!m.scannedQr) {
+      document.getElementById("pQrClue").innerHTML = "아직 스캔된 QR코드가 없습니다. 방 안의 <b>QR코드 1, 2, 3</b>을 스캔해 주세요.";
+    } else {
+      const txt = m.scannedQr === 1 ? m.qr1 : m.scannedQr === 2 ? m.qr2 : m.qr3;
+      document.getElementById("pQrClue").innerHTML = `<span class="badge">QR코드 ${m.scannedQr} 단서</span><div style="margin-top:8px;">${txt || "(단서 미입력)"}</div>`;
+    }
+  } else if (m.type === "chosung") {
+    document.getElementById("pDesc").textContent = "제시된 초성을 보고 단어를 입력하세요.";
+    document.getElementById("pAnswerLabel").textContent = "정답 단어 입력";
+    document.getElementById("pChosungDisplay").textContent = m.chosung;
+    const hintEl = document.getElementById("pChosungHint");
+    hintEl.textContent = "";
+    hintEl.classList.add("hidden");
+  } else {
+    const d = DIFF_MAP[m.numDiff] || DIFF_MAP.mid;
+    document.getElementById("pDesc").textContent = `방 안에 배치된 숫자 카드 ${d.count}개를 조합해 목표 숫자 [${m.numTarget}]을 만드세요.`;
+    document.getElementById("pAnswerLabel").textContent = "조합식 입력";
+    document.getElementById("pNumGuide").innerHTML = `목표 숫자: <b>${m.numTarget}</b> · 난이도: <b>${d.label} (숫자 ${d.count}개)</b>`;
+    document.getElementById("pNumHint").textContent = `숫자 카드 ${d.count}개를 사용해 계산 결과가 ${m.numTarget}이 되게 입력하세요.`;
+  }
+}
+
+function submitPlayerAnswer() {
+  const t = state.teams[state.team];
+  const playerStage = Math.min(3, Math.max(1, Number(t.stage) || 1));
+  const m = t.slots[playerStage - 1];
+  const raw = document.getElementById("pAnswerInput").value.trim();
+  const fb = document.getElementById("pFeedback");
+  if (!raw) return;
+
+  if (m.type === "qr" || m.type === "chosung") {
+    const ans = (m.type === "qr" ? m.qrAnswer : m.chosungAnswer || "").replace(/\s+/g, "").toLowerCase();
+    if (raw.replace(/\s+/g, "").toLowerCase() === ans) {
+      m.solved = true;
+      t.running = false;
+      fb.style.color = "var(--ok)";
+      fb.textContent = "정답입니다!";
+      saveState();
+      renderPlayer();
+      renderAgent();
+      renderMaster();
+    } else {
+      fb.style.color = "var(--warn)";
+      fb.textContent = "정답이 아닙니다. 다시 시도해 보세요.";
+    }
+    return;
+  }
+
+  if (!/^[0-9+\-*/()\s]+$/.test(raw)) {
+    fb.style.color = "var(--err)";
+    fb.textContent = "숫자와 +, -, *, /, () 기호만 입력하세요.";
+    return;
+  }
+  const used = (raw.match(/\d+/g) || []).map(Number).sort((a, b) => a - b);
+  const cards = [...(m.numCards || [])].sort((a, b) => a - b);
+  if (used.length !== cards.length || !used.every((n, i) => n === cards[i])) {
+    fb.style.color = "var(--warn)";
+    fb.textContent = `숫자 카드 ${m.numCount}개를 정확히 사용해 주세요.`;
+    return;
+  }
+  try {
+    const val = Function(`"use strict"; return (${raw});`)();
+    if (Number.isFinite(val) && Math.abs(val - Number(m.numTarget)) < 1e-9) {
+      m.solved = true;
+      t.running = false;
+      fb.style.color = "var(--ok)";
+      fb.textContent = `정답입니다! (${raw} = ${m.numTarget})`;
+      saveState();
+      renderPlayer();
+      renderAgent();
+      renderMaster();
+    } else {
+      fb.style.color = "var(--err)";
+      fb.textContent = `계산 결과가 ${val}입니다. 목표 ${m.numTarget}에 맞춰 보세요.`;
+    }
+  } catch (_) {
+    fb.style.color = "var(--err)";
+    fb.textContent = "수식을 다시 확인해 주세요.";
+  }
+}
+
+function stepStage(tid, delta) {
+  const t = state.teams[tid];
+  const cur = Math.min(3, Math.max(1, Number(t.stage) || 1));
+  const next = Math.min(3, Math.max(1, cur + delta));
+  if (next === t.stage) return;
+  t.stage = next;
+  t.stageSec = 0;
+  saveState();
+  if (tid === state.team) renderPlayer();
+  renderAgent();
+  renderMaster();
+}
+
+function stepAgentStage(tid, delta) {
+  const t = state.teams[tid];
+  const cur = Number(t.stage) || 1;
+  const next = Math.min(4, Math.max(1, cur + delta));
+  if (next === cur) return;
+  t.stage = next;
+  t.stageSec = 0;
+  saveState();
+  renderPlayer();
+  renderAgent();
+  renderMaster();
+}
+
+function renderFinalAndEnding() {
+  const t = state.teams[state.team];
+  const sol = computeFourDigitCode(state.team);
+  document.getElementById("fTeamBadge").textContent = `${state.team}팀 · FINAL CODE`;
+  document.getElementById("fFeedback").textContent = "";
+
+  const done = Boolean(t.solvedFinal);
+  document.getElementById("finalPuzzleCard").classList.toggle("hidden", done);
+  document.getElementById("endingCard").classList.toggle("hidden", !done);
+
+  if (done) {
+    document.getElementById("endingTitle").textContent = `${state.team}팀 최종 탈출 성공!`;
+    document.getElementById("endingDesc").textContent = `최종 4자리 비밀번호(${sol.code}) 잠금 해제 완료`;
+    const img = document.getElementById("endingImage");
+    const noImg = document.getElementById("endingNoImgNotice");
+    if (state.endingImageData) {
+      img.src = state.endingImageData;
+      img.classList.remove("hidden");
+      noImg.classList.add("hidden");
+    } else {
+      img.classList.add("hidden");
+      noImg.classList.remove("hidden");
+    }
+  }
+}
+
+function moveCodeFocus(idx) {
+  const el = document.getElementById(`code${idx}`);
+  el.value = el.value.replace(/[^0-9]/g, "").slice(0, 1);
+  if (el.value && idx < 4) document.getElementById(`code${idx + 1}`).focus();
+}
+
+function checkFinalCode() {
+  const entered = [1, 2, 3, 4].map(i => document.getElementById(`code${i}`).value.trim()).join("");
+  const sol = computeFourDigitCode(state.team);
+  const fb = document.getElementById("fFeedback");
+  if (entered.length < 4) {
+    fb.style.color = "var(--warn)";
+    fb.textContent = "4자리 숫자를 모두 입력하세요.";
+    return;
+  }
+  if (entered === sol.code) {
+    state.teams[state.team].solvedFinal = true;
+    state.teams[state.team].running = false;
+    saveState();
+    renderFinalAndEnding();
+    renderMaster();
+  } else {
+    fb.style.color = "var(--err)";
+    fb.textContent = "비밀번호가 일치하지 않습니다.";
+  }
+}
+
+function resetTeamEnding() {
+  state.teams[state.team].solvedFinal = false;
+  [1, 2, 3, 4].forEach(i => { document.getElementById(`code${i}`).value = ""; });
+  saveState();
+  renderFinalAndEnding();
+  renderMaster();
+}
+
+function renderAgent() {
+  const tid = state.team;
+  const t = state.teams[tid];
+  const stg = Math.min(4, Math.max(1, Number(t.stage) || 1));
+
+  document.getElementById("aBadge").textContent = stg <= 3 ? `${tid}팀 · 스테이지 ${stg} / 3` : `${tid}팀 · 4번째 단서 단계`;
+  document.getElementById("aTimeSummary").textContent = `현 스테이지 ${fmtTime(t.stageSec)} · 누적 ${fmtTime(t.totalSec)}`;
+  document.getElementById("aBtnTimer").textContent = t.running ? "일시정지" : "타이머 시작";
+  document.getElementById("aBtnTimer").className = `btn ${t.running ? "warn" : "ok"}`;
+  document.getElementById("aBtnPrev").disabled = stg <= 1;
+  document.getElementById("aBtnNext").disabled = stg >= 4;
+
+  const box = document.getElementById("aStageContentBox");
+  if (stg <= 3) {
+    const m = t.slots[stg - 1];
+    let info = "";
+    if (m.type === "qr") {
+      info = `<div><b>QR 단서 미션</b> · 정답: <b>${m.qrAnswer || "-"}</b></div><div class="muted" style="margin-top:6px;">QR1: ${m.qr1 || "-"}<br/>QR2: ${m.qr2 || "-"}<br/>QR3: ${m.qr3 || "-"}</div>`;
+    } else if (m.type === "chosung") {
+      info = `<div><b>초성 퀴즈</b> · 초성: <b>${m.chosung || "-"}</b> · 정답: <b>${m.chosungAnswer || "-"}</b></div><div style="margin-top:6px; color:var(--accent);"><b>진행요원 힌트:</b> ${m.chosungHint || "(힌트 미입력)"}</div>`;
+    } else {
+      info = `<div><b>목표 숫자 미션</b> · 목표: <b>${m.numTarget}</b> · 카드: [${(m.numCards || []).join(", ")}] · 조합식: <b>${m.numFormula}</b></div>`;
+    }
+    box.innerHTML = info;
+  } else {
+    const sol = computeFourDigitCode(tid);
+    if (sol.hintObj.id === "h6") {
+      const expr = t.mathOneExpr || generateHardMathOneExpr();
+      box.innerHTML = `
+        <div><b>4번째 자리 비밀번호 문제</b></div>
+        <div class="muted" style="margin-top:6px;">아래 식의 계산 결과를 구해 4번째 자리 비밀번호를 입력하세요.</div>
+        <div class="math-display"><code>${expr}</code></div>
+      `;
+    } else {
+      box.innerHTML = `
+        <div><b>4번째 자리 비밀번호 힌트</b></div>
+        <div style="margin-top:8px; color:var(--accent); font-weight:700;">${sol.hintObj.label}</div>
+        <div style="margin-top:6px;">${sol.hintObj.guide}</div>
+      `;
+    }
+  }
+}
+
+function regenerateMathOneHint(tid) {
+  state.teams[tid].hint4Id = "h6";
+  state.teams[tid].mathOneExpr = generateHardMathOneExpr();
+  saveState();
+  loadHintSettingsToEditor();
+  renderAgent();
+  renderMaster();
+}
+
+function toggleTeamTimer(tid) {
+  state.teams[tid].running = !state.teams[tid].running;
+  saveState();
+  renderAgent();
+  renderMaster();
+}
+
+function resetTeamTimer(tid) {
+  state.teams[tid].running = false;
+  state.teams[tid].totalSec = 0;
+  state.teams[tid].stageSec = 0;
+  saveState();
+  renderAgent();
+  renderMaster();
+}
+
+function populateHint4Dropdown() {
+  const sel = document.getElementById("mHint4Select");
+  sel.innerHTML = FOURTH_HINTS.map(h => `<option value="${h.id}">${h.label}</option>`).join("");
+}
+
+function loadHintSettingsToEditor() {
+  const tid = Number(document.getElementById("mHintTeamSelect").value);
+  const t = state.teams[tid];
+  const hid = t.hint4Id || "h1";
+  document.getElementById("mHint4Select").value = hid;
+  const hObj = FOURTH_HINTS.find(h => h.id === hid) || FOURTH_HINTS[0];
+  const mathExtra = hid === "h6"
+    ? `<div style="margin-top:6px;">임의 생성 고난도 수학식: <code>${t.mathOneExpr || generateHardMathOneExpr()}</code></div>` : "";
+  document.getElementById("mHint4Preview").innerHTML = `<div><b>선택된 4번째 힌트:</b> ${hObj.label}</div>${mathExtra}`;
+}
+
+function onMasterHint4Change() {
+  const tid = Number(document.getElementById("mHintTeamSelect").value);
+  const hid = document.getElementById("mHint4Select").value;
+  state.teams[tid].hint4Id = hid;
+  if (hid === "h6" && !state.teams[tid].mathOneExpr) {
+    state.teams[tid].mathOneExpr = generateHardMathOneExpr();
+  }
+  saveState();
+  loadHintSettingsToEditor();
+  renderAgent();
+  renderMaster();
+}
+
+function renderMaster() {
+  const wrap = document.getElementById("masterTeamCards");
+  wrap.innerHTML = "";
+  [1, 2, 3].forEach(tid => {
+    const t = state.teams[tid];
+    const stg = Math.min(4, Math.max(1, Number(t.stage) || 1));
+    const m = t.slots[Math.min(2, stg - 1)];
+    const sol = computeFourDigitCode(tid);
+    const min = Math.floor(t.stageSec / 60);
+    const cls = min >= 8 ? "t8" : min >= 5 ? "t5" : "muted";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between;">
+        <span class="badge">${tid}팀 · ${stg}/4단계</span>
+        <span class="muted">${t.running ? "▶ 진행" : "⏸ 정지"} · ${fmtTime(t.totalSec)}</span>
+      </div>
+      <div style="margin-top:8px;">스테이지 경과: <span class="${cls}">${fmtTime(t.stageSec)}</span></div>
+      <div class="muted" style="margin-top:4px;">현 문제: ${m.type === "qr" ? `QR(${m.qrAnswer})` : m.type === "chosung" ? `초성(${m.chosungAnswer})` : `숫자(${m.numTarget})`}</div>
+      <div style="margin-top:6px; color:var(--accent); font-weight:700;">4자리 정답: ${sol.code} (${sol.d1}-${sol.d2}-${sol.d3}-${sol.d4})</div>
+      <div class="muted" style="font-size:0.8rem;">4번째: ${sol.hintObj.label}</div>
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+function handleEndingImageUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  const st = document.getElementById("mEndingStatus");
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const maxW = 800;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      state.endingImageData = canvas.toDataURL("image/jpeg", 0.82);
+      saveState();
+      st.style.color = "var(--ok)";
+      st.textContent = "엔딩 사진이 저장되었습니다.";
+      renderFinalAndEnding();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearEndingImage() {
+  state.endingImageData = "";
+  document.getElementById("mEndingFileInput").value = "";
+  document.getElementById("mEndingStatus").textContent = "엔딩 사진이 제거되었습니다.";
+  saveState();
+  renderFinalAndEnding();
+}
+
+function previewEndingScreen() {
+  state.teams[state.team].solvedFinal = true;
+  saveState();
+  switchMode("final");
+}
+
+function buildQrUrl(num) {
+  const base = (state.baseUrl || defaultBaseUrl).split("?")[0].split("#")[0];
+  return `${base}${base.includes("?") ? "&" : "?"}qr=${num}`;
+}
+
+function updateQrCodes() {
+  state.baseUrl = document.getElementById("mBaseUrlInput").value.trim() || defaultBaseUrl;
+  saveState();
+  [1, 2, 3].forEach(n => {
+    const u = buildQrUrl(n);
+    document.getElementById(`qrUrl${n}`).textContent = u;
+    document.getElementById(`qrImg${n}`).src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(u)}`;
+  });
+}
+
+function populatePresetDropdown(selectedId = "") {
+  const sel = document.getElementById("mPresetSelect");
+  sel.innerHTML = `<option value="">-- 문제 테이블에서 불러오기 --</option>`;
+  (state.problemTable || DEFAULT_TABLE).forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = p.id || `p_${i}`;
+    opt.textContent = p.label || `[${p.type}] 문제 ${i + 1}`;
+    if (opt.value === selectedId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function importExternalProblemTable(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  const st = document.getElementById("mExternalTableStatus");
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.problems) ? parsed.problems : null);
+      if (!arr || !arr.length) {
+        st.style.color = "var(--err)";
+        st.textContent = "JSON 배열 형태의 문제 목록이 필요합니다.";
+        return;
+      }
+      let added = 0, lastId = "";
+      arr.forEach((item, idx) => {
+        if (!item || !["qr", "chosung", "number"].includes(item.type)) return;
+        const id = `ext_${Date.now()}_${idx}`;
+        const label = item.label || (
+          item.type === "qr" ? `[QR] ${item.qrAnswer || "추가"}`
+          : item.type === "chosung" ? `[초성] ${item.chosung || item.chosungAnswer || "추가"}`
+          : `[숫자] ${item.numTarget || 25}`
+        );
+        state.problemTable.push({ ...item, id, label });
+        added += 1;
+        lastId = id;
+      });
+      if (!added) {
+        st.style.color = "var(--err)";
+        st.textContent = "유효한 문제(type: qr/chosung/number)가 없습니다.";
+        return;
+      }
+      saveState();
+      populatePresetDropdown(lastId);
+      applyPresetToEditor();
+      st.style.color = "var(--ok)";
+      st.textContent = `${added}개 문제가 테이블에 추가되었습니다.`;
+    } catch (_) {
+      st.style.color = "var(--err)";
+      st.textContent = "JSON 파일 형식을 확인해 주세요.";
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function toggleEditorFields() {
+  const type = document.getElementById("mTypeSelect").value;
+  document.getElementById("editQrFields").classList.toggle("hidden", type !== "qr");
+  document.getElementById("editChosungFields").classList.toggle("hidden", type !== "chosung");
+  document.getElementById("editNumFields").classList.toggle("hidden", type !== "number");
+}
+
+function renderNumSecretBox(gen) {
+  document.getElementById("mNumSecret").innerHTML = `
+    <div><b>숫자 카드 (${gen.count}개):</b> ${gen.cards.map(c => `<span class="chip">${c}</span>`).join("")}</div>
+    <div style="margin-top:6px;"><b>조합식 예시:</b> ${gen.formula} = ${gen.target}</div>
+  `;
+}
+
+function previewGeneratedFormula() {
+  const target = Number(document.getElementById("mNumTarget").value) || 25;
+  const count = (DIFF_MAP[document.getElementById("mNumDiff").value] || DIFF_MAP.mid).count;
+  tempGeneratedNum = generateFormula(target, count);
+  renderNumSecretBox(tempGeneratedNum);
+}
+
+function applyPresetToEditor() {
+  const p = (state.problemTable || []).find(x => x.id === document.getElementById("mPresetSelect").value);
+  if (!p) return;
+  document.getElementById("mTypeSelect").value = p.type;
+  toggleEditorFields();
+  if (p.type === "qr") {
+    document.getElementById("mQrAnswer").value = p.qrAnswer || "";
+    document.getElementById("mQrMorphemeCount").value = p.qrMorphemeCount || "";
+    document.getElementById("mQr1").value = p.qr1 || "";
+    document.getElementById("mQr2").value = p.qr2 || "";
+    document.getElementById("mQr3").value = p.qr3 || "";
+  } else if (p.type === "chosung") {
+    document.getElementById("mChosung").value = p.chosung || "";
+    document.getElementById("mChosungAnswer").value = p.chosungAnswer || "";
+    document.getElementById("mChosungIndex").value = p.chosungIndex || 2;
+    document.getElementById("mChosungHint").value = p.chosungHint || "";
+  } else {
+    document.getElementById("mNumTarget").value = p.numTarget || 25;
+    document.getElementById("mNumDiff").value = p.numDiff || "mid";
+    previewGeneratedFormula();
+  }
+}
+
+function onEditorSelectionChange() {
+  const tid = Number(document.getElementById("mTeamSelect").value);
+  const slotIdx = Number(document.getElementById("mSlotSelect").value);
+  const m = state.teams[tid].slots[slotIdx];
+  document.getElementById("mPresetSelect").value = "";
+  document.getElementById("mTypeSelect").value = m.type;
+  toggleEditorFields();
+
+  document.getElementById("mQrAnswer").value = m.qrAnswer || "";
+  document.getElementById("mQrMorphemeCount").value = m.qrMorphemeCount || "";
+  document.getElementById("mQr1").value = m.qr1 || "";
+  document.getElementById("mQr2").value = m.qr2 || "";
+  document.getElementById("mQr3").value = m.qr3 || "";
+
+  document.getElementById("mChosung").value = m.chosung || "";
+  document.getElementById("mChosungAnswer").value = m.chosungAnswer || "";
+  document.getElementById("mChosungIndex").value = m.chosungIndex || 2;
+  document.getElementById("mChosungHint").value = m.chosungHint || "";
+
+  document.getElementById("mNumTarget").value = m.numTarget || 25;
+  document.getElementById("mNumDiff").value = m.numDiff || "mid";
+  if (m.type === "number" && Array.isArray(m.numCards)) {
+    tempGeneratedNum = { target: m.numTarget, count: m.numCount, cards: m.numCards, formula: m.numFormula };
+    renderNumSecretBox(tempGeneratedNum);
+  } else {
+    previewGeneratedFormula();
+  }
+}
+
+function saveSlotMission() {
+  const tid = Number(document.getElementById("mTeamSelect").value);
+  const slotIdx = Number(document.getElementById("mSlotSelect").value);
+  const type = document.getElementById("mTypeSelect").value;
+  let mission;
+
+  if (type === "qr") {
+    const qrAnswer = document.getElementById("mQrAnswer").value.trim();
+    if (!qrAnswer) return alert("정답 단어를 입력하세요.");
+    mission = {
+      type: "qr", title: "방 안 QR코드 단서 추리", qrAnswer,
+      qrMorphemeCount: Number(document.getElementById("mQrMorphemeCount").value) || qrAnswer.length,
+      qr1: document.getElementById("mQr1").value.trim(),
+      qr2: document.getElementById("mQr2").value.trim(),
+      qr3: document.getElementById("mQr3").value.trim(),
+      scannedQr: null, solved: false
+    };
+  } else if (type === "chosung") {
+    const chosung = document.getElementById("mChosung").value.trim();
+    const chosungAnswer = document.getElementById("mChosungAnswer").value.trim();
+    if (!chosung || !chosungAnswer) return alert("초성과 정답 단어를 입력하세요.");
+    mission = {
+      type: "chosung", title: "초성 보고 단어 맞히기", chosung, chosungAnswer,
+      chosungIndex: Number(document.getElementById("mChosungIndex").value) || 2,
+      chosungHint: document.getElementById("mChosungHint").value.trim(),
+      solved: false
+    };
+  } else {
+    const target = Number(document.getElementById("mNumTarget").value) || 25;
+    const diff = document.getElementById("mNumDiff").value;
+    const count = (DIFF_MAP[diff] || DIFF_MAP.mid).count;
+    const gen = tempGeneratedNum && tempGeneratedNum.target === target && tempGeneratedNum.count === count
+      ? tempGeneratedNum : generateFormula(target, count);
+    mission = {
+      type: "number", title: "목표 숫자 만들기 미션",
+      numTarget: gen.target, numDiff: diff, numCount: gen.count, numCards: gen.cards, numFormula: gen.formula,
+      solved: false
+    };
+  }
+
+  state.teams[tid].slots[slotIdx] = mission;
+  saveState();
+  document.getElementById("mSaveMsg").textContent = `${tid}팀 ${slotIdx + 1}번 문제 슬롯에 저장되었습니다.`;
+  if (state.team === tid) { renderPlayer(); renderAgent(); }
+  renderMaster();
+}
+
+function resetAllGameData() {
+  if (!confirm("모든 팀 데이터와 설정을 초기화할까요?")) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  state = createInitialState();
+  saveState();
+  populatePresetDropdown();
+  selectTeam(1);
+  loadHintSettingsToEditor();
+  onEditorSelectionChange();
+  renderMaster();
+}
+
+function selectTeam(tid) {
+  state.team = tid;
+  document.querySelectorAll("#teamSelector .btn").forEach((b, i) => b.classList.toggle("active", i + 1 === tid));
+  saveState();
+  renderPlayer();
+  renderFinalAndEnding();
+  renderAgent();
+}
+
+function switchMode(mode) {
+  ["playerView", "finalView", "agentView", "masterView"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+  ["tabPlayer", "tabFinal", "tabAgent", "tabMaster"].forEach(id => {
+    document.getElementById(id).classList.remove("active");
+  });
+
+  if (mode === "player") { document.getElementById("playerView").classList.remove("hidden"); document.getElementById("tabPlayer").classList.add("active"); renderPlayer(); }
+  if (mode === "final") { document.getElementById("finalView").classList.remove("hidden"); document.getElementById("tabFinal").classList.add("active"); renderFinalAndEnding(); }
+  if (mode === "agent") { document.getElementById("agentView").classList.remove("hidden"); document.getElementById("tabAgent").classList.add("active"); renderAgent(); }
+  if (mode === "master") {
+    document.getElementById("masterView").classList.remove("hidden");
+    document.getElementById("tabMaster").classList.add("active");
+    document.getElementById("mBaseUrlInput").value = state.baseUrl || defaultBaseUrl;
+    updateQrCodes();
+    document.getElementById("mHintTeamSelect").value = String(state.team);
+    loadHintSettingsToEditor();
+    document.getElementById("mTeamSelect").innerHTML = [1, 2, 3].map(n => `<option value="${n}">${n}팀</option>`).join("");
+    document.getElementById("mTeamSelect").value = String(state.team);
+    onEditorSelectionChange();
+    renderMaster();
+  }
+}
+
+function requestProtectedMode(targetMode) {
+  if (unlockedStaffSession) {
+    switchMode(targetMode);
+    return;
+  }
+  const pin = prompt("비밀번호를 입력하세요.");
+  if (pin === null) return;
+  if (pin === ACCESS_PIN) {
+    unlockedStaffSession = true;
+    switchMode(targetMode);
+  } else {
+    alert("비밀번호가 일치하지 않습니다.");
+  }
+}
+
+try {
+  const qrNum = Number(new URLSearchParams(window.location.search).get("qr"));
+  if ([1, 2, 3].includes(qrNum)) {
+    const qrMission = state.teams[state.team].slots.find(s => s.type === "qr");
+    if (qrMission) qrMission.scannedQr = qrNum;
+    saveState();
+  }
+} catch (_) {}
+
+setInterval(() => {
+  let changed = false;
+  [1, 2, 3].forEach(tid => {
+    const t = state.teams[tid];
+    const m = getActiveMission(tid);
+    if (t.running && !m.solved && !t.solvedFinal) {
+      t.totalSec += 1;
+      t.stageSec += 1;
+      changed = true;
+    }
+  });
+  if (changed) {
+    saveState();
+    if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
+    if (!document.getElementById("masterView").classList.contains("hidden")) renderMaster();
+  }
+}, 1000);
+
+populateHint4Dropdown();
+populatePresetDropdown();
+selectTeam(state.team);
+renderMaster();
+</script>
+</body>
+</html>

@@ -62,7 +62,7 @@
 <div class="wrap">
   <div class="brand-bar no-print">
     <h1 class="brand-title">신탄진 방탈출</h1>
-    <span class="sync-pill" id="syncStatusPill">로컬 저장 모드 (Firebase 미설정)</span>
+    <span class="sync-pill" id="syncStatusPill">실시간 동기화 연결 중...</span>
   </div>
 
   <div class="topbar no-print">
@@ -334,18 +334,17 @@
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
-// Firebase 콘솔(Realtime Database)에서 복사한 설정을 입력하세요.
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+const firebaseConfig = {
+  apiKey: "AIzaSyAWi1kjCuotW82M83pmpsdExkxlUAVYTWQ",
+  authDomain: "escape-7afe1.firebaseapp.com",
+  databaseURL: "https://escape-7afe1-default-rtdb.firebaseio.com",
+  projectId: "escape-7afe1",
+  storageBucket: "escape-7afe1.firebasestorage.app",
+  messagingSenderId: "340001102839",
+  appId: "1:340001102839:web:0d6bc3e1a84341fe8f6cf2"
 };
 const DB_PATH = "shintanjinEscapeRoom/activeGame";
 
@@ -383,10 +382,6 @@ let tempGeneratedNum = null;
 let unlockedStaffSession = false;
 let isApplyingRemote = false;
 let dbRef = null;
-
-function isFirebaseConfigured() {
-  return Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.projectId);
-}
 
 function setSyncPill(text, isLive = false) {
   const el = document.getElementById("syncStatusPill");
@@ -537,12 +532,8 @@ function rerenderVisibleViews() {
 }
 
 function initFirebaseSync() {
-  if (!isFirebaseConfigured()) {
-    setSyncPill("로컬 저장 모드 (Firebase 미설정)", false);
-    return;
-  }
   try {
-    const app = initializeApp(FIREBASE_CONFIG);
+    const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     dbRef = ref(db, DB_PATH);
     setSyncPill("실시간 동기화 연결 중...", false);

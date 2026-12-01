@@ -113,8 +113,8 @@
         <input id="pAnswerInput" type="text" placeholder="정답을 입력하세요" onkeydown="if(event.key==='Enter') submitPlayerAnswer()" />
         <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn primary" onclick="submitPlayerAnswer()">정답 제출</button>
-          <button type="button" class="btn" id="btnPrevStage" onclick="stepStage(state.team, -1)">이전 스테이지로 돌아가기</button>
-          <button type="button" class="btn" id="btnNextStage" onclick="stepStage(state.team, 1)">다음 스테이지로 넘기기</button>
+          <button type="button" class="btn" id="btnPrevStage" onclick="stepCurrentTeamStage(-1)">이전 스테이지로 돌아가기</button>
+          <button type="button" class="btn" id="btnNextStage" onclick="stepCurrentTeamStage(1)">다음 스테이지로 넘기기</button>
           <button type="button" class="btn ok" onclick="switchMode('final')">4자리 비밀번호 풀러 가기</button>
         </div>
         <p id="pFeedback" class="muted" style="margin-top:8px;"></p>
@@ -173,10 +173,10 @@
           <h2 style="margin:6px 0 0;" id="aTimeSummary">현 스테이지 00:00 · 누적 00:00</h2>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn ok" id="aBtnTimer" onclick="toggleTeamTimer(state.team)">타이머 시작</button>
-          <button type="button" class="btn" onclick="resetTeamTimer(state.team)">리셋</button>
-          <button type="button" class="btn" id="aBtnPrev" onclick="stepAgentStage(state.team, -1)">이전 문제</button>
-          <button type="button" class="btn" id="aBtnNext" onclick="stepAgentStage(state.team, 1)">다음 문제</button>
+          <button type="button" class="btn ok" id="aBtnTimer" onclick="toggleCurrentTeamTimer()">타이머 시작</button>
+          <button type="button" class="btn" onclick="resetCurrentTeamTimer()">리셋</button>
+          <button type="button" class="btn" id="aBtnPrev" onclick="stepCurrentTeamAgentStage(-1)">이전 문제</button>
+          <button type="button" class="btn" id="aBtnNext" onclick="stepCurrentTeamAgentStage(1)">다음 문제</button>
         </div>
       </div>
 
@@ -346,10 +346,11 @@ const firebaseConfig = {
   messagingSenderId: "340001102839",
   appId: "1:340001102839:web:0d6bc3e1a84341fe8f6cf2"
 };
-const DB_PATH = "shintanjinEscapeRoom/activeGame";
+const DB_PATH = "shintanjinEscapeRoom/activeGame_v4";
 
 const ACCESS_PIN = "1914";
-const STORAGE_KEY = "shintanjinEscape_v3";
+const STORAGE_KEY = "shintanjinEscape_v4";
+const DEVICE_TEAM_KEY = "shintanjinEscape_deviceTeam_v1";
 const CHOSUNG_ORDER = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 const CONSONANT_RANK = {
   "ㄱ": 1, "ㄴ": 2, "ㄷ": 3, "ㄹ": 4, "ㅁ": 5, "ㅂ": 6, "ㅅ": 7,
@@ -381,6 +382,8 @@ const DEFAULT_TABLE = [
 let tempGeneratedNum = null;
 let unlockedStaffSession = false;
 let isApplyingRemote = false;
+let lastLocalWriteTs = 0;
+let localOverrides = { teams: {} };
 let dbRef = null;
 
 function setSyncPill(text, isLive = false) {
@@ -489,9 +492,15 @@ function normalizeState(parsed) {
     if (pt) {
       const rawSlots = Array.isArray(pt.slots) ? pt.slots : (pt.slots && typeof pt.slots === "object" ? Object.values(pt.slots) : null);
       const slots = rawSlots && rawSlots.length === 3
-        ? rawSlots.map((s, idx) => ({ ...fresh.teams[tid].slots[idx], ...s }))
+        ? rawSlots.map((s, idx) => ({ ...fresh.teams[tid].slots[idx], ...s, scannedQr: s && s.scannedQr != null ? Number(s.scannedQr) : null }))
         : fresh.teams[tid].slots;
-      fresh.teams[tid] = { ...fresh.teams[tid], ...pt, slots, mathOneExpr: pt.mathOneExpr || generateHardMathOneExpr() };
+      fresh.teams[tid] = {
+        ...fresh.teams[tid],
+        ...pt,
+        stage: Number(pt.stage) || 1,
+        slots,
+        mathOneExpr: pt.mathOneExpr || generateHardMathOneExpr()
+      };
     }
   });
   fresh.team = [1, 2, 3].includes(Number(parsed.team)) ? Number(parsed.team) : 1;
@@ -511,10 +520,46 @@ function loadState() {
 }
 
 let state = loadState();
+try {
+  const savedDeviceTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY));
+  if ([1, 2, 3].includes(savedDeviceTeam)) state.team = savedDeviceTeam;
+} catch (_) {}
+
+function recordLocalOverride(tid, patchFn) {
+  if (!localOverrides.teams[tid]) {
+    localOverrides.teams[tid] = { expiresAt: Date.now() + 8000, scannedBySlot: {} };
+  }
+  localOverrides.teams[tid].expiresAt = Date.now() + 8000;
+  patchFn(localOverrides.teams[tid]);
+}
+
+function applyLocalOverridesToState() {
+  const now = Date.now();
+  [1, 2, 3].forEach(tid => {
+    const ov = localOverrides.teams[tid];
+    if (!ov) return;
+    if (now > ov.expiresAt) {
+      delete localOverrides.teams[tid];
+      return;
+    }
+    if (typeof ov.stage === "number") {
+      state.teams[tid].stage = ov.stage;
+    }
+    if (ov.scannedBySlot) {
+      Object.keys(ov.scannedBySlot).forEach(sIdx => {
+        const idx = Number(sIdx);
+        if (state.teams[tid].slots[idx] && ov.scannedBySlot[idx] != null) {
+          state.teams[tid].slots[idx].scannedQr = ov.scannedBySlot[idx];
+        }
+      });
+    }
+  });
+}
 
 function persistState(pushRemote = true) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   if (pushRemote && !isApplyingRemote && dbRef) {
+    lastLocalWriteTs = Date.now();
     set(dbRef, state).catch(() => setSyncPill("동기화 오류", false));
   }
 }
@@ -540,10 +585,16 @@ function initFirebaseSync() {
     onValue(dbRef, snap => {
       const val = snap.val();
       if (val) {
+        if (Date.now() - lastLocalWriteTs < 300) {
+          setSyncPill("실시간 동기화 연결됨", true);
+          return;
+        }
         isApplyingRemote = true;
-        const localTeam = state.team;
+        let localTeam = state.team;
+        try { const savedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)); if ([1, 2, 3].includes(savedTeam)) localTeam = savedTeam; } catch (_) {}
         state = normalizeState(val);
         state.team = localTeam;
+        applyLocalOverridesToState();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
         isApplyingRemote = false;
         setSyncPill("실시간 동기화 연결됨", true);
@@ -619,7 +670,6 @@ function renderPlayer() {
   document.getElementById("pBadge").textContent = `${state.team}팀 · ${m.type === "qr" ? "QR 단서" : m.type === "chosung" ? "초성 퀴즈" : "목표 숫자"}`;
   document.getElementById("pStageInfo").textContent = `스테이지 ${playerStage} / 3 · ${m.solved ? "완료" : "진행 중"}`;
   document.getElementById("pTitle").textContent = m.title;
-  document.getElementById("pAnswerInput").value = "";
   document.getElementById("pFeedback").textContent = m.solved ? "정답 처리된 문제입니다." : "";
   document.getElementById("btnPrevStage").disabled = playerStage <= 1;
   document.getElementById("btnNextStage").disabled = playerStage >= 3;
@@ -631,11 +681,12 @@ function renderPlayer() {
   if (m.type === "qr") {
     document.getElementById("pDesc").textContent = "방 안의 QR코드 1, 2, 3을 스캔해 단서를 확인하세요.";
     document.getElementById("pAnswerLabel").textContent = "정답 단어 입력";
-    if (!m.scannedQr) {
+    const qrNum = Number(m.scannedQr);
+    if (![1, 2, 3].includes(qrNum)) {
       document.getElementById("pQrClue").innerHTML = "아직 스캔된 QR코드가 없습니다. 방 안의 <b>QR코드 1, 2, 3</b>을 스캔해 주세요.";
     } else {
-      const txt = m.scannedQr === 1 ? m.qr1 : m.scannedQr === 2 ? m.qr2 : m.qr3;
-      document.getElementById("pQrClue").innerHTML = `<span class="badge">QR코드 ${m.scannedQr} 단서</span><div style="margin-top:8px;">${txt || "(단서 미입력)"}</div>`;
+      const txt = qrNum === 1 ? m.qr1 : qrNum === 2 ? m.qr2 : m.qr3;
+      document.getElementById("pQrClue").innerHTML = `<span class="badge">QR코드 ${qrNum} 단서</span><div style="margin-top:8px;">${txt || "(단서 미입력)"}</div>`;
     }
   } else if (m.type === "chosung") {
     document.getElementById("pDesc").textContent = "제시된 초성을 보고 단어를 입력하세요.";
@@ -666,6 +717,7 @@ function submitPlayerAnswer() {
     if (raw.replace(/\s+/g, "").toLowerCase() === ans) {
       m.solved = true;
       t.running = false;
+      document.getElementById("pAnswerInput").value = "";
       fb.style.color = "var(--ok)";
       fb.textContent = "정답입니다!";
       persistState(true);
@@ -694,6 +746,7 @@ function submitPlayerAnswer() {
     if (Number.isFinite(val) && Math.abs(val - Number(m.numTarget)) < 1e-9) {
       m.solved = true;
       t.running = false;
+      document.getElementById("pAnswerInput").value = "";
       fb.style.color = "var(--ok)";
       fb.textContent = `정답입니다! (${raw} = ${m.numTarget})`;
       persistState(true);
@@ -712,20 +765,23 @@ function stepStage(tid, delta) {
   const t = state.teams[tid];
   const cur = Math.min(3, Math.max(1, Number(t.stage) || 1));
   const next = Math.min(3, Math.max(1, cur + delta));
-  if (next === t.stage) return;
+  if (next === cur) return;
   t.stage = next;
   t.stageSec = 0;
+  recordLocalOverride(tid, ov => { ov.stage = next; });
+  document.getElementById("pAnswerInput").value = "";
   persistState(true);
   rerenderVisibleViews();
 }
 
 function stepAgentStage(tid, delta) {
   const t = state.teams[tid];
-  const cur = Number(t.stage) || 1;
+  const cur = Math.min(4, Math.max(1, Number(t.stage) || 1));
   const next = Math.min(4, Math.max(1, cur + delta));
   if (next === cur) return;
   t.stage = next;
   t.stageSec = 0;
+  recordLocalOverride(tid, ov => { ov.stage = next; });
   persistState(true);
   rerenderVisibleViews();
 }
@@ -954,6 +1010,7 @@ function previewEndingScreen() {
   switchMode("final");
 }
 
+// 공통 QR에는 QR 번호만 담습니다. 팀 번호는 각 기기에 저장된 팀 선택값을 사용합니다.
 function buildQrUrl(num) {
   const base = (state.baseUrl || defaultBaseUrl).split("?")[0].split("#")[0];
   return `${base}${base.includes("?") ? "&" : "?"}qr=${num}`;
@@ -1148,6 +1205,7 @@ function saveSlotMission() {
 
 function resetAllGameData() {
   if (!confirm("모든 팀 데이터와 설정을 초기화할까요?")) return;
+  localOverrides = { teams: {} };
   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
   state = createInitialState();
   persistState(true);
@@ -1159,7 +1217,8 @@ function resetAllGameData() {
 }
 
 function selectTeam(tid) {
-  state.team = tid;
+  state.team = Number(tid);
+  try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
   document.querySelectorAll("#teamSelector .btn").forEach((b, i) => b.classList.toggle("active", i + 1 === tid));
   persistState(false);
   renderPlayer();
@@ -1212,6 +1271,10 @@ window.requestProtectedMode = requestProtectedMode;
 window.selectTeam = selectTeam;
 window.submitPlayerAnswer = submitPlayerAnswer;
 window.stepStage = stepStage;
+window.stepCurrentTeamStage = delta => stepStage(state.team, delta);
+window.toggleCurrentTeamTimer = () => toggleTeamTimer(state.team);
+window.resetCurrentTeamTimer = () => resetTeamTimer(state.team);
+window.stepCurrentTeamAgentStage = delta => stepAgentStage(state.team, delta);
 window.stepAgentStage = stepAgentStage;
 window.moveCodeFocus = moveCodeFocus;
 window.checkFinalCode = checkFinalCode;
@@ -1236,9 +1299,12 @@ window.resetAllGameData = resetAllGameData;
 try {
   const qrNum = Number(new URLSearchParams(window.location.search).get("qr"));
   if ([1, 2, 3].includes(qrNum)) {
-    const qrMission = state.teams[state.team].slots.find(s => s.type === "qr");
-    if (qrMission) qrMission.scannedQr = qrNum;
-    persistState(false);
+    const tid = state.team;
+    const qrIdx = state.teams[tid].slots.findIndex(s => s.type === "qr");
+    const targetIdx = qrIdx >= 0 ? qrIdx : 0;
+    state.teams[tid].slots[targetIdx].scannedQr = qrNum;
+    recordLocalOverride(tid, ov => { ov.scannedBySlot[targetIdx] = qrNum; });
+    persistState(true);
   }
 } catch (_) {}
 

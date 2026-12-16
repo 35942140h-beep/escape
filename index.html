@@ -37,6 +37,11 @@
     textarea { min-height: 60px; resize: vertical; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
     .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    #teamSelector { display:flex; flex-wrap:wrap; gap:6px; }
+    #teamSelector .btn { min-width:64px; }
+    .team-count-control { display:flex; align-items:end; gap:8px; flex-wrap:wrap; }
+    .team-count-control input { width:110px; margin:0; }
+    @media (max-width:600px) { body { padding:10px; } .card { padding:14px; } .qr-grid { grid-template-columns:1fr; } .qr-box img { width:132px; height:132px; } .code-inputs { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
     .qr-box { background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 12px; text-align: center; }
     .qr-box img { width: 148px; height: 148px; background: #fff; padding: 6px; border-radius: 8px; }
     .box { background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 14px; margin-top: 10px; line-height: 1.55; }
@@ -50,15 +55,99 @@
     .ending-img { max-width: 100%; max-height: 420px; border-radius: 14px; border: 2px solid var(--ok); margin-top: 14px; object-fit: contain; }
     .t5 { color: var(--warn); font-weight: 700; }
     .t8 { color: var(--err); font-weight: 700; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    #teamJoinGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(2,6,23,.96); }
+    .join-card { width:min(100%,560px); background:var(--card); border:1px solid #475569; border-radius:18px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+    .join-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:18px 0; }
+    .join-team-btn { min-height:64px; font-size:1.05rem; }
+    .join-staff { width:100%; margin-top:8px; background:transparent; border:1px solid #64748b; color:var(--muted); }
+    details.settings-card { background:var(--card); border:1px solid #334155; border-radius:14px; margin-bottom:14px; overflow:hidden; }
+    details.settings-card > summary { cursor:pointer; list-style:none; padding:16px 18px; font-weight:800; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    details.settings-card > summary::-webkit-details-marker { display:none; }
+    details.settings-card > summary::after { content:"＋"; color:var(--accent); font-size:1.1rem; }
+    details.settings-card[open] > summary::after { content:"－"; }
+    details.settings-card > .details-body { padding:0 18px 18px; }
+    .presentation-view { min-height:70vh; display:flex; flex-direction:column; justify-content:center; text-align:center; padding:clamp(20px,5vw,60px); background:#020617; border:2px solid #334155; border-radius:18px; }
+    .presentation-view h1 { font-size:clamp(2rem,6vw,4rem); color:var(--accent); margin:12px 0; }
+    .presentation-view .presentation-content { font-size:clamp(1.2rem,3vw,2rem); line-height:1.7; white-space:pre-wrap; }
+    .presentation-controls { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .ops-status { border:1px solid #475569; border-radius:10px; padding:10px 12px; margin:10px 0; background:#0f172a; }
+    .ops-status.waiting { border-color:var(--warn); }
+    .ops-status.active { border-color:var(--ok); }
+    .ops-status.recreation { border-color:#a78bfa; }
+    .ops-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+    .ops-actions .btn { font-size:.86rem; }
     @media print {
       body { background: #fff; color: #000; padding: 0; }
       .no-print { display: none !important; }
       .card, .qr-box { background: #fff; color: #000; border: 1px solid #ccc; }
     }
-  </style>
+  
+    .master-nav-wrap { position:sticky; top:0; z-index:30; margin:0 0 14px; padding:10px 0 12px; background:rgba(2,6,23,.96); backdrop-filter:blur(12px); border-bottom:1px solid #334155; }
+    .master-nav-heading { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+    .master-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; padding:2px 1px 7px; }
+    .master-nav-btn { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:8px 7px; border:1px solid #475569; border-radius:10px; background:#0f172a; color:var(--text); font-weight:750; white-space:nowrap; cursor:pointer; }
+    .master-nav-btn span { color:var(--muted); font-size:.72rem; font-weight:800; }
+    .master-nav-btn.active { border-color:var(--accent); background:rgba(56,189,248,.14); box-shadow:inset 0 0 0 1px var(--accent); }
+    .master-nav-btn.active span { color:var(--accent); }
+    .master-priority-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+    .master-priority-tile { border:1px solid #334155; border-radius:12px; padding:10px 12px; background:rgba(15,23,42,.72); }
+    .master-priority-tile strong { display:block; font-size:1.35rem; margin-top:3px; }
+    .master-focus-head { display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap; }
+    .master-focus-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .master-focus-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+    .master-team-row { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:9px 10px; border:1px solid #334155; border-radius:10px; margin-top:7px; }
+    .master-team-row button { flex-shrink:0; }
+    @media(max-width:650px) { .master-priority-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .master-focus-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .master-focus-head { align-items:stretch; } }
+    #masterView > details[data-master-section] { margin-bottom:0; }
+    /* v20: role-focused interface */
+    .role-hero { border:1px solid #36506b; border-radius:16px; padding:18px 20px; margin:0 0 14px; background:linear-gradient(135deg,rgba(8,47,73,.92),rgba(15,23,42,.98)); }
+    .role-hero .eyebrow { color:#7dd3fc; font-size:.74rem; font-weight:850; letter-spacing:.16em; }
+    .role-hero h2 { margin:7px 0 6px; font-size:clamp(1.25rem,3vw,1.8rem); }
+    .role-hero p { margin:0; color:#cbd5e1; line-height:1.65; }
+    .mission-stepper { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 14px; }
+    .mission-step { min-width:0; border:1px solid #334155; background:#111c30; border-radius:12px; padding:10px; }
+    .mission-step.done { border-color:var(--ok); background:rgba(34,197,94,.09); }
+    .mission-step.current { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+    .mission-step .step-no { color:var(--muted); font-size:.72rem; font-weight:800; }
+    .mission-step strong { display:block; margin-top:4px; font-size:.9rem; overflow-wrap:anywhere; }
+    .mission-step small { display:block; margin-top:4px; color:var(--muted); }
+    .final-gate { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border:1px solid #475569; border-radius:14px; padding:13px 14px; margin-top:14px; background:#111c30; }
+    .final-gate.ready { border-color:var(--ok); background:rgba(34,197,94,.08); }
+    .final-gate .gate-copy { flex:1; min-width:190px; }
+    .final-gate strong { display:block; }
+    .final-gate .muted { margin-top:3px; }
+    .agent-stat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .agent-stat { background:#0f172a; border:1px solid #334155; border-radius:11px; padding:11px; min-width:0; }
+    .agent-stat span { color:var(--muted); font-size:.75rem; display:block; }
+    .agent-stat strong { display:block; margin-top:4px; font-size:1.08rem; overflow-wrap:anywhere; }
+    .role-section-label { color:#7dd3fc; font-size:.76rem; letter-spacing:.08em; font-weight:850; margin:0 0 8px; }
+    .role-tab-note { color:var(--muted); font-size:.82rem; margin:0 0 12px; }
+    #teamSelector { display:none; }
+    .topbar.staff-mode #teamSelector { display:flex; }
+    @media(max-width:600px) {
+      .role-hero { padding:15px; }
+      .mission-stepper { gap:5px; }
+      .mission-step { padding:8px 7px; }
+      .mission-step strong { font-size:.8rem; }
+      .mission-step small { font-size:.7rem; }
+      .agent-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .final-gate .btn { width:100%; }
+    }
+
+    @media (max-width:600px) { .master-nav-wrap { margin-left:-4px; margin-right:-4px; padding-left:4px; padding-right:4px; } .master-nav { grid-template-columns:repeat(3,minmax(0,1fr)); } .master-nav-btn { min-height:40px; padding:7px 5px; font-size:.84rem; } }
+</style>
 </head>
 <body>
+<div id="teamJoinGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+  <div class="join-card">
+    <h1 id="joinTitle" style="margin:0 0 8px;color:var(--accent);">신탄진 방탈출</h1>
+    <h2 style="margin:0 0 8px;">참가할 팀을 선택하세요</h2>
+    <p class="muted" style="margin:0;line-height:1.6;">선택한 팀은 이 기기에 저장됩니다. 다시 접속하거나 새로고침해도 같은 팀으로 연결됩니다. 팀 변경은 진행요원에게 요청해 주세요.</p>
+    <div id="joinTeamGrid" class="join-grid"></div>
+    <button type="button" class="btn join-staff" onclick="enterStaffFromJoinGate()">진행요원 / 마스터로 접속</button>
+  </div>
+</div>
 <div class="wrap">
   <div class="brand-bar no-print">
     <h1 class="brand-title">신탄진 방탈출</h1>
@@ -67,20 +156,22 @@
 
   <div class="topbar no-print">
     <div>
-      <button type="button" class="btn active" id="tabPlayer" onclick="switchMode('player')">참가자 화면</button>
-      <button type="button" class="btn" id="tabFinal" onclick="switchMode('final')">최종 4자리 암호</button>
-      <button type="button" class="btn" id="tabAgent" onclick="requestProtectedMode('agent')">진행요원 화면</button>
-      <button type="button" class="btn" id="tabMaster" onclick="requestProtectedMode('master')">마스터 관리</button>
+      <button type="button" class="btn active" id="tabPlayer" onclick="switchMode('player')">참가자</button>
+      <button type="button" class="btn" id="tabAgent" onclick="requestProtectedMode('agent')">진행요원</button>
+      <button type="button" class="btn" id="tabMaster" onclick="requestProtectedMode('master')">마스터</button>
+      <button type="button" class="btn hidden" id="tabFinal" aria-hidden="true" tabindex="-1">최종 암호</button>
     </div>
-    <div id="teamSelector">
-      <button type="button" class="btn active" onclick="selectTeam(1)">1팀</button>
-      <button type="button" class="btn" onclick="selectTeam(2)">2팀</button>
-      <button type="button" class="btn" onclick="selectTeam(3)">3팀</button>
-    </div>
+    <div id="teamSelector" aria-label="팀 선택"></div>
   </div>
 
   <!-- 1. 참가자 화면 -->
   <section id="playerView">
+    <div class="role-hero">
+      <div class="eyebrow">MISSION BRIEFING · SHINTANJIN</div>
+      <h2>봉인된 기록을 복구하라</h2>
+      <p>세 가지 미션에 흩어진 단서를 모으세요. 모든 미션을 해결하면 마지막 잠금장치가 열립니다. 팀원들과 단서를 나누고, 최종 네 자리 암호를 완성하세요.</p>
+    </div>
+    <div id="pMissionStepper" class="mission-stepper" aria-label="미션 진행 상황"></div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span class="badge" id="pBadge">1팀</span>
@@ -88,8 +179,10 @@
       </div>
       <h2 id="pTitle" style="margin:10px 0 6px;">미션 준비 중</h2>
       <p id="pDesc" style="line-height:1.6; margin:0 0 12px;"></p>
+      <div id="pOpsStatus" class="ops-status hidden"></div>
 
       <div id="pQrArea" class="hidden">
+        <div class="muted" id="pQrScanStatus" style="margin-bottom:8px;"></div>
         <div class="box" id="pQrClue"></div>
       </div>
 
@@ -111,13 +204,14 @@
       <div style="margin-top:16px;" class="no-print">
         <label class="muted" id="pAnswerLabel">정답 입력</label>
         <input id="pAnswerInput" type="text" placeholder="정답을 입력하세요" onkeydown="if(event.key==='Enter') submitPlayerAnswer()" />
-        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn primary" onclick="submitPlayerAnswer()">정답 제출</button>
-          <button type="button" class="btn" id="btnPrevStage" onclick="stepCurrentTeamStage(-1)">이전 스테이지로 돌아가기</button>
-          <button type="button" class="btn" id="btnNextStage" onclick="stepCurrentTeamStage(1)">다음 스테이지로 넘기기</button>
-          <button type="button" class="btn ok" onclick="switchMode('final')">4자리 비밀번호 풀러 가기</button>
+        <div id="pAnswerControls" style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn primary" id="pSubmitAnswerBtn" onclick="submitPlayerAnswer()">정답 제출</button>
         </div>
         <p id="pFeedback" class="muted" style="margin-top:8px;"></p>
+        <div id="pFinalGate" class="final-gate">
+          <div class="gate-copy"><strong id="pFinalGateTitle">최종 암호 잠금 상태</strong><div id="pFinalGateText" class="muted">세 가지 미션을 모두 해결하면 최종 암호를 입력할 수 있습니다.</div></div>
+          <button type="button" class="btn ok" id="pFinalButton" onclick="switchMode('final')" disabled>최종 암호 입력</button>
+        </div>
       </div>
     </div>
   </section>
@@ -128,14 +222,20 @@
       <span class="badge" id="fTeamBadge">1팀 · FINAL CODE</span>
       <h2 style="margin:10px 0 6px;">최종 4자리 비밀번호 완성</h2>
       <p class="muted" style="margin:0 0 14px; line-height:1.55;">
-        미션 단서와 진행요원의 안내를 바탕으로 4자리 비밀번호를 완성하세요.
+        세 가지 미션을 모두 해결했습니다. 진행요원이 전달한 네 번째 단서까지 조합해 최종 잠금장치를 해제하세요.
       </p>
 
       <div class="box">
         <div><b>① 첫째 자리:</b> 숫자 문제에 사용된 숫자 중 가장 작은 숫자</div>
         <div style="margin-top:6px;"><b>② 둘째 자리:</b> 초성 퀴즈에서 지정한 번째 초성의 한글 자음 순서(1의 자리)</div>
-        <div style="margin-top:6px;"><b>③ 셋째 자리:</b> QR 단서 문제 정답 단어의 형태소 개수</div>
+        <div style="margin-top:6px;"><b>③ 셋째 자리:</b> QR 단서 문제 정답 단어의 음절 수</div>
         <div style="margin-top:6px;"><b>④ 넷째 자리:</b> 진행요원이 제시하는 단서</div>
+      </div>
+
+      <div id="finalSolvedAnswers" class="box" style="margin-top:14px; text-align:left;">
+        <b>앞서 해결한 미션 정답 확인</b>
+        <p class="muted" style="margin:6px 0 8px;">정답 처리된 미션만 표시됩니다.</p>
+        <div id="finalSolvedAnswersList" class="muted">아직 정답 처리된 미션이 없습니다.</div>
       </div>
 
       <div class="code-inputs">
@@ -166,6 +266,16 @@
 
   <!-- 3. 진행요원 화면 -->
   <section id="agentView" class="hidden">
+    <div class="role-hero">
+      <div class="eyebrow">FIELD OPERATIONS · STAFF</div>
+      <h2>담당 팀 진행 콘솔</h2>
+      <p>참가자에게 문제를 설명하고, 정답을 확인하고, 장소 이동과 시간을 관리하세요. 문제 설정과 전체 팀 구성은 마스터 화면에서 관리합니다.</p>
+    </div>
+    <div class="agent-stat-grid" aria-label="담당 팀 상태">
+      <div class="agent-stat"><span>현재 장소 / 다음 장소</span><strong id="aRoomStat">확인 중</strong></div>
+      <div class="agent-stat"><span>미션 완료</span><strong id="aMissionStat">0 / 3</strong></div>
+      <div class="agent-stat"><span>레크리에이션 누적</span><strong id="aRecreationStat">00:00</strong></div>
+    </div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
@@ -177,16 +287,61 @@
           <button type="button" class="btn" onclick="resetCurrentTeamTimer()">리셋</button>
           <button type="button" class="btn" id="aBtnPrev" onclick="stepCurrentTeamAgentStage(-1)">이전 문제</button>
           <button type="button" class="btn" id="aBtnNext" onclick="stepCurrentTeamAgentStage(1)">다음 문제</button>
+          <button type="button" class="btn primary" onclick="openPresentationView()">참가자 공개 화면</button>
         </div>
       </div>
 
-      <div class="box" id="aStageContentBox" style="margin-top:14px;"></div>
+      <div class="role-section-label">CURRENT MISSION · 담당 팀 문제와 진행자 전용 정보</div>
+      <div class="box" id="aStageContentBox" style="margin-top:8px;"></div>
+      <div class="ops-status" id="aOpsPanel">
+        <div class="role-section-label">TEAM OPERATIONS</div>
+        <b>팀 운영 상태</b>
+        <div id="aOpsSummary" class="muted" style="margin-top:6px;"></div>
+        <div class="ops-actions">
+          <button type="button" class="btn warn" onclick="setCurrentTeamRecreation(true)">레크레이션 시작</button>
+          <button type="button" class="btn" onclick="setCurrentTeamRecreation(false)">레크레이션 종료</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0;">문제 이동은 위의 ‘다음 문제’ 버튼에서 진행합니다. 정답 확인 후 이동 여부를 한 번 더 묻습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 참가자 공개용 발표 화면 -->
+  <section id="presentationView" class="hidden">
+    <div class="presentation-controls no-print">
+      <button type="button" class="btn" onclick="closePresentationView()">← 진행요원 화면으로</button>
+      <button type="button" class="btn" onclick="togglePresentationFullscreen()">전체 화면</button>
+    </div>
+    <div class="presentation-view" id="presentationCanvas">
+      <div class="badge" id="presentationBadge">MISSION</div>
+      <h1 id="presentationTitle">미션 안내</h1>
+      <div class="presentation-content" id="presentationContent">참가자에게 보여 줄 내용이 여기에 표시됩니다.</div>
     </div>
   </section>
 
   <!-- 4. 마스터 관리 화면 -->
   <section id="masterView" class="hidden">
-    <div class="card">
+    <div class="role-hero">
+      <div class="eyebrow">GAME MASTER · CONTROL ROOM</div>
+      <h2>전체 게임 운영 센터</h2>
+      <p>모든 팀의 진행 상황을 감독하고, 팀·문제·장소·공개 화면·엔딩·백업을 관리합니다. 참가자 화면과 진행요원 화면의 실제 진행은 여기서 통제합니다.</p>
+    </div>
+    <div class="master-nav-wrap no-print">
+      <div class="master-nav-heading"><span class="badge">MASTER CONTROL</span><span class="muted">전체 진행 상황과 설정을 관리합니다. 메뉴를 선택하면 해당 관리 화면으로 바로 이동합니다.</span></div>
+      <nav class="master-nav" aria-label="마스터 관리 메뉴">
+        <button type="button" class="master-nav-btn active" data-master-nav="0" onclick="showMasterSection(0)"><span>01</span> 운영 현황</button>
+        <button type="button" class="master-nav-btn" data-master-nav="1" onclick="showMasterSection(1)"><span>02</span> 팀 설정</button>
+        <button type="button" class="master-nav-btn" data-master-nav="2" onclick="showMasterSection(2)"><span>03</span> 문제 기준값</button>
+        <button type="button" class="master-nav-btn" data-master-nav="3" onclick="showMasterSection(3)"><span>04</span> 공개 화면</button>
+        <button type="button" class="master-nav-btn" data-master-nav="4" onclick="showMasterSection(4)"><span>05</span> 엔딩 화면</button>
+        <button type="button" class="master-nav-btn" data-master-nav="5" onclick="showMasterSection(5)"><span>06</span> QR 코드</button>
+        <button type="button" class="master-nav-btn" data-master-nav="6" onclick="showMasterSection(6)"><span>07</span> 문제 편집</button>
+        <button type="button" class="master-nav-btn" data-master-nav="7" onclick="showMasterSection(7)"><span>08</span> 백업 · 복구</button>
+      </nav>
+    </div>
+    <details data-master-section="0" class="settings-card" open>
+      <summary>① 게임 기본 설정 · 팀 수와 전체 현황</summary>
+      <div class="details-body">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <span class="badge">MASTER SUMMARY</span>
@@ -195,19 +350,48 @@
         </div>
         <button type="button" class="btn warn no-print" onclick="resetAllGameData()">전체 초기화</button>
       </div>
-      <div class="row" id="masterTeamCards" style="margin-top:12px;"></div>
-    </div>
+      <div class="team-count-control no-print" style="margin-top:14px;">
+        <div><label class="muted" for="mTeamCount">운영할 팀 수 (1~20팀)</label><input id="mTeamCount" type="number" min="1" max="20" step="1" value="3" /></div>
+        <button type="button" class="btn primary" onclick="applyTeamCount()">팀 수 적용</button>
+        <span class="muted">팀 수를 줄여도 기존 팀 기록은 보관됩니다.</span>
+      </div>
+      <div id="masterPrioritySummary" class="master-priority-summary" style="margin-top:14px;"></div>
+      <div class="card master-focus-card" style="margin-top:12px;">
+        <div class="master-focus-head">
+          <div><span class="badge">TEAM FOCUS</span><h3 style="margin:6px 0 0;">선택 팀 상세 관리</h3><p class="muted" style="margin:4px 0 0;">팀을 선택하면 현재 상태와 바로 실행할 수 있는 운영 기능을 확인합니다.</p></div>
+          <div style="min-width:150px;"><label class="muted" for="masterFocusTeam">상세 확인할 팀</label><select id="masterFocusTeam" onchange="renderMasterFocusTeam()" style="width:100%;margin-top:4px;"></select></div>
+        </div>
+        <div id="masterFocusTeamContent" style="margin-top:12px;"></div>
+      </div>
+      <details class="settings-card" style="margin-top:12px;">
+        <summary>전체 팀 카드 · 팀 이름과 선발대 설정 및 개별 배정</summary>
+        <div class="details-body"><div class="row" id="masterTeamCards" style="margin-top:12px;"></div></div>
+      </details>
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin-top:0;">팀별 출발 · 장소 운영 현황</h3>
+        <p class="muted">각 팀 카드에서 팀 이름과 선발대 여부를 직접 지정할 수 있습니다. 선발대 중 한 팀이 첫 미션을 마치고 이동하면 후발대 투입이 자동으로 열립니다. QR · 초성 · 숫자 장소는 각각 한 팀씩만 사용할 수 있습니다.</p>
+        <div id="masterWaveStatus" class="ops-status" style="margin:10px 0;"></div>
+        <div class="card" style="margin:10px 0;padding:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div><b>장소 배정 방식</b><div class="muted" style="font-size:.82rem;margin-top:3px;">기본은 대기 순서 자동 배정입니다. 수동 모드에서는 일반 자동 입장을 멈춥니다. 단, 진행요원이 등록한 특정 장소 대기는 해당 장소가 비면 우선 배정됩니다.</div></div>
+            <button id="manualDispatchModeBtn" type="button" class="btn" onclick="toggleManualDispatchMode()">수동 배정 모드 켜기</button>
+          </div>
+        </div>
+        <div id="masterOpsDashboard" class="row"></div>
+        <div style="margin-top:12px;"><b>장소 점유 현황</b><div id="masterRoomStatus" class="row" style="margin-top:8px;"></div></div>
+        <div class="card" style="margin-top:12px;"><b>진행 기록 · 최근 12건</b><div id="masterActionLog" class="muted" style="margin-top:8px;font-size:.86rem;line-height:1.65;">아직 기록이 없습니다.</div></div>
+      </div>
+      </div>
+    </details>
 
-    <div class="card no-print">
+    <details data-master-section="1" class="settings-card no-print">
+      <summary>② 팀별 설정 · 인원수와 4번째 자리 힌트</summary>
+      <div class="details-body">
       <h3>팀별 4번째 자리 비밀번호 힌트 설정</h3>
       <div class="row">
         <div>
           <label class="muted">대상 팀</label>
-          <select id="mHintTeamSelect" onchange="loadHintSettingsToEditor()">
-            <option value="1">1팀</option>
-            <option value="2">2팀</option>
-            <option value="3">3팀</option>
-          </select>
+          <select id="mHintTeamSelect" onchange="loadHintSettingsToEditor()"></select>
         </div>
         <div>
           <label class="muted">4번째 자리 힌트 (6종 중 선택)</label>
@@ -215,22 +399,56 @@
         </div>
       </div>
       <div id="mHint4Preview" class="secret"></div>
+      <div class="row" style="margin-top:12px;">
+        <div><label class="muted" for="mMemberCount">선택 팀 인원수</label><input id="mMemberCount" type="number" min="1" max="30" value="5" /></div>
+        <div style="display:flex;align-items:end;"><button type="button" class="btn primary" onclick="saveMemberCount()">인원수 저장</button></div>
+      </div>
       <div style="margin-top:8px;">
         <button type="button" class="btn" onclick="regenerateMathOneHint(Number(document.getElementById('mHintTeamSelect').value))">6번 고난도 수학식(=1) 새로 생성</button>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="card no-print">
-      <h3>엔딩 화면 사진 설정</h3>
+    <details data-master-section="2" class="settings-card no-print">
+      <summary>③ 문제 계산 기준값 · 인물과 날짜</summary>
+      <div class="details-body">
+        <p class="muted">공통으로 적용되는 기준값입니다. 행사 때 필요한 값만 수정하세요.</p>
+        <div class="row">
+          <div><label class="muted" for="mPersonName">4번 문제 인물 이름</label><input id="mPersonName" type="text" placeholder="이름 또는 호칭" /></div>
+          <div><label class="muted" for="mPersonAge">현재 나이 (생년월일 미입력 시)</label><input id="mPersonAge" type="number" min="0" max="120" /></div>
+          <div><label class="muted" for="mPersonBirthDate">생년월일 (입력하면 나이 자동 계산)</label><input id="mPersonBirthDate" type="date" /></div>
+          <div><label class="muted" for="mEventDate">5번 문제 기준 날짜</label><input id="mEventDate" type="date" /></div>
+        </div>
+        <div class="muted" id="mCalculationPreview" style="margin-top:10px;"></div>
+        <button type="button" class="btn primary" style="margin-top:10px;" onclick="saveCalculationSettings()">계산 기준값 저장</button>
+      </div>
+    </details>
+
+    <details data-master-section="3" class="settings-card no-print">
+      <summary>④ 참가자 공개 화면 설정</summary>
+      <div class="details-body">
+        <p class="muted">문제 유형에 맞는 안내만 공개합니다. 힌트 공개 명령은 팀별로 Firebase에 동기화되고, 공개 화면 열기/닫기는 현재 탭에서만 작동합니다.</p>
+        <label style="display:flex;gap:8px;align-items:center;margin:10px 0;"><input id="mShowPublicTeam" type="checkbox" style="width:auto;margin:0;" /> 팀 이름과 단계 표시</label>
+        <label style="display:flex;gap:8px;align-items:center;margin:10px 0;"><input id="mShowPublicTimer" type="checkbox" style="width:auto;margin:0;" /> 진행 시간 표시</label>
+        <button type="button" class="btn primary" onclick="savePresentationSettings()">공개 화면 설정 저장</button>
+      </div>
+    </details>
+
+    <details data-master-section="4" class="settings-card no-print">
+      <summary>⑤ 엔딩 화면 사진 설정</summary>
+      <div class="details-body">
       <input id="mEndingFileInput" type="file" accept="image/*" onchange="handleEndingImageUpload(event)" />
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn warn" onclick="clearEndingImage()">엔딩 사진 제거</button>
         <button type="button" class="btn ok" onclick="previewEndingScreen()">선택 팀 엔딩 미리보기</button>
       </div>
       <p id="mEndingStatus" class="muted" style="margin-top:6px;"></p>
-    </div>
+      </div>
+    </details>
 
-    <div class="card">
+    <details data-master-section="5" class="settings-card">
+      <summary>⑥ QR코드 생성 및 인쇄</summary>
+      <div class="details-body">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <span class="badge">QR GENERATOR</span>
@@ -247,9 +465,12 @@
         <div class="qr-box"><b>QR코드 2</b><br/><img id="qrImg2" alt="QR 2" /><div class="muted" id="qrUrl2" style="font-size:0.75rem; word-break:break-all; margin-top:6px;"></div></div>
         <div class="qr-box"><b>QR코드 3</b><br/><img id="qrImg3" alt="QR 3" /><div class="muted" id="qrUrl3" style="font-size:0.75rem; word-break:break-all; margin-top:6px;"></div></div>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="card no-print">
+    <details data-master-section="6" class="settings-card no-print">
+      <summary>⑦ 문제 편집 · 문제 세트와 외부 테이블</summary>
+      <div class="details-body">
       <h3>팀별 3문제 세트 작성 · 외부 문제 테이블 추가</h3>
       <div style="margin-bottom:12px;">
         <label class="muted">외부 문제 테이블 불러오기 (JSON 배열 — 기존 테이블에 추가)</label>
@@ -286,9 +507,9 @@
 
       <div id="editQrFields" style="margin-top:12px;">
         <label class="muted">정답 단어</label>
-        <input id="mQrAnswer" type="text" />
-        <label class="muted">형태소 개수 (3번째 자릿수)</label>
-        <input id="mQrMorphemeCount" type="number" min="1" max="9" />
+        <input id="mQrAnswer" type="text" oninput="document.getElementById('mQrSyllableCount').value=countKoreanSyllables(this.value)" />
+        <label class="muted">정답 단어의 음절 수 (3번째 자릿수 · 자동 계산)</label>
+        <input id="mQrSyllableCount" type="number" min="1" max="9" readonly aria-readonly="true" />
         <label class="muted">QR 1 문장</label>
         <input id="mQr1" type="text" />
         <label class="muted">QR 2 문장</label>
@@ -329,13 +550,38 @@
         <button type="button" class="btn primary" onclick="saveSlotMission()">이 슬롯에 문제 저장하기</button>
       </div>
       <p id="mSaveMsg" class="muted" style="margin-top:8px;"></p>
-    </div>
+      </div>
+    </details>
+
+    <details data-master-section="7" class="settings-card no-print">
+      <summary>⑧ 백업 · 복구 · 게임 종료 점검</summary>
+      <div class="details-body">
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin-top:0;">현재 게임 데이터 백업</h3>
+          <p class="muted">팀별 진행 상황, 문제 설정, QR 사용 기록, 타이머, 운영 로그, 엔딩 사진을 JSON 파일로 저장합니다. 게임 시작 전과 종료 후에 백업해 두는 것을 권장합니다.</p>
+          <button type="button" class="btn primary" onclick="downloadGameBackup()">현재 데이터 백업 파일 저장</button>
+          <p id="mBackupStatus" class="muted" style="margin:8px 0 0;"></p>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <h3 style="margin-top:0;">백업 파일로 복구</h3>
+          <p class="muted">이전에 저장한 게임 백업 JSON을 선택하면 현재 데이터를 백업 시점으로 교체합니다. 복구 전에 현재 데이터도 자동으로 백업하지는 않으므로, 먼저 위의 백업 파일 저장을 권장합니다.</p>
+          <label class="muted" for="mRestoreBackupFile">복구할 백업 파일 선택</label>
+          <input id="mRestoreBackupFile" type="file" accept=".json,application/json" onchange="restoreGameBackup(event)" />
+          <p id="mRestoreStatus" class="muted" style="margin:8px 0 0;"></p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">최종 탈출 현황</h3>
+          <p id="mFinalProgressStatus" class="muted">팀별 최종 암호 해제 현황을 불러오는 중입니다.</p>
+          <p class="muted">최종 탈출 성공 기록은 팀별로 저장됩니다. 잘못 처리한 팀은 해당 팀을 선택한 뒤 엔딩 화면에서 상태를 되돌릴 수 있습니다.</p>
+        </div>
+      </div>
+    </details>
   </section>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAWi1kjCuotW82M83pmpsdExkxlUAVYTWQ",
@@ -349,8 +595,22 @@ const firebaseConfig = {
 const DB_PATH = "shintanjinEscapeRoom/activeGame_v4";
 
 const ACCESS_PIN = "1914";
+
+// UI-level staff gate. This improves normal participant-flow separation,
+// but is not a substitute for Firebase Authentication and database rules.
+function requireStaffSession(actionLabel = "이 기능") {
+  if (unlockedStaffSession) return true;
+  alert(`${actionLabel}은 진행요원 인증 후 사용할 수 있습니다.`);
+  return false;
+}
 const STORAGE_KEY = "shintanjinEscape_v4";
 const DEVICE_TEAM_KEY = "shintanjinEscape_deviceTeam_v1";
+let deviceTeamChosen = false;
+let firebaseReady = false;
+try {
+  const rememberedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY));
+  deviceTeamChosen = Number.isInteger(rememberedTeam) && rememberedTeam >= 1 && rememberedTeam <= 20;
+} catch (_) {}
 const CHOSUNG_ORDER = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 const CONSONANT_RANK = {
   "ㄱ": 1, "ㄴ": 2, "ㄷ": 3, "ㄹ": 4, "ㅁ": 5, "ㅂ": 6, "ㅅ": 7,
@@ -365,16 +625,29 @@ const DIFF_MAP = {
 const FOURTH_HINTS = [
   { id: "h1", label: "1번 · 우리 팀 인원 - 1 (답: 4)", guide: "진행요원에게 '우리 팀 인원 - 1' 단서를 받으세요.", answer: 4 },
   { id: "h2", label: "2번 · QR코드 총 개수 (답: 3)", guide: "진행요원에게 'QR코드 총 개수' 단서를 받으세요.", answer: 3 },
-  { id: "h3", label: "3번 · 오늘 모인 총 팀 수 × 2 (답: 6)", guide: "진행요원에게 '총 팀 수 × 2' 단서를 받으세요.", answer: 6 },
+  { id: "h3", label: "3번 · 오늘 모인 총 팀 수 × 2", guide: "진행요원에게 '총 팀 수 × 2' 단서를 받으세요.", answer: 6 },
   { id: "h4", label: "4번 · 홍지수 형제 나이 각 자릿수 합 (답: 8)", guide: "진행요원에게 '홍지수 형제 나이 각 자릿수 합' 단서를 받으세요.", answer: 8 },
   { id: "h5", label: "5번 · 오늘 날짜 일수 각 자릿수 합 (답: 9)", guide: "진행요원에게 '오늘 날짜 일수 각 자릿수 합' 단서를 받으세요.", answer: 9 },
   { id: "h6", label: "6번 · 고난도 임의 생성 수학 문제 (정답: 1)", guide: "다음 수학 식의 값을 구해 4번째 자리 비밀번호를 입력하세요.", answer: 1 }
 ];
+function countKoreanSyllables(value) {
+  const text = String(value || "").replace(/\s+/g, "");
+  const hangul = Array.from(text).filter(ch => /[\uAC00-\uD7A3]/.test(ch)).length;
+  return hangul || Array.from(text).length;
+}
+
+function normalizeQrSyllableFields(item) {
+  if (!item || item.type !== "qr") return item;
+  const copy = { ...item, qrSyllableCount: countKoreanSyllables(item.qrAnswer || "") };
+  delete copy.qrMorphemeCount;
+  return copy;
+}
+
 const DEFAULT_TABLE = [
-  { id: "qr1", label: "[QR] 딸기", type: "qr", qrAnswer: "딸기", qrMorphemeCount: 2, qr1: "과일", qr2: "빨간색", qr3: "노란 씨앗이 바깥쪽에 노출된 작은 과일" },
+  { id: "qr1", label: "[QR] 딸기", type: "qr", qrAnswer: "딸기", qrSyllableCount: 2, qr1: "과일", qr2: "빨간색", qr3: "노란 씨앗이 바깥쪽에 노출된 작은 과일" },
   { id: "cs1", label: "[초성] ㅇㅅㄹ", type: "chosung", chosung: "ㅇㅅㄹ", chosungAnswer: "엑슬루", chosungIndex: 2, chosungHint: "모임 공간 키워드" },
   { id: "num1", label: "[숫자] 25 (중·4개)", type: "number", numTarget: 25, numDiff: "mid" },
-  { id: "qr2", label: "[QR] 수박", type: "qr", qrAnswer: "수박", qrMorphemeCount: 2, qr1: "여름 과일", qr2: "초록 줄무늬 껍질", qr3: "빨간 속살과 검은 씨" },
+  { id: "qr2", label: "[QR] 수박", type: "qr", qrAnswer: "수박", qrSyllableCount: 2, qr1: "여름 과일", qr2: "초록 줄무늬 껍질", qr3: "빨간 속살과 검은 씨" },
   { id: "cs2", label: "[초성] ㅇㅇㅇ", type: "chosung", chosung: "ㅇㅇㅇ", chosungAnswer: "일요일", chosungIndex: 2, chosungHint: "모임 요일" },
   { id: "num2", label: "[숫자] 42 (상·6개)", type: "number", numTarget: 42, numDiff: "high" }
 ];
@@ -385,6 +658,44 @@ let isApplyingRemote = false;
 let lastLocalWriteTs = 0;
 let localOverrides = { teams: {} };
 let dbRef = null;
+let lastSyncedState = null;
+let firebaseWriteQueue = Promise.resolve(); let pendingFirebaseWrites = 0;
+let previewEndingOnly = false;
+const QR_BASE_SCAN_LIMIT = 2;
+let pendingQrNum = 0;
+let qrScanNotice = "";
+let qrScanNoticeTeam = 0;
+try { pendingQrNum = Number(new URLSearchParams(window.location.search).get("qr")); } catch (_) { pendingQrNum = 0; }
+
+function getQrScanLimit(team) {
+  return QR_BASE_SCAN_LIMIT + Math.max(0, Math.floor(Number(team?.qrExtraScans) || 0));
+}
+
+function applyPendingQrScan() {
+  if (!deviceTeamChosen || ![1, 2, 3].includes(pendingQrNum)) return false;
+  const qrNum = pendingQrNum;
+  const tid = state.team;
+  const team = state.teams[tid];
+  const used = Math.max(0, Math.floor(Number(team?.qrScansUsed) || 0));
+  const limit = getQrScanLimit(team);
+  pendingQrNum = 0;
+  try { history.replaceState({}, "", `${window.location.pathname}${window.location.hash || ""}`); } catch (_) {}
+  if (used >= limit) {
+    qrScanNoticeTeam = tid;
+    qrScanNotice = `QR 스캔 기회를 모두 사용했습니다. (${used}/${limit}회) 진행요원에게 레크리에이션 추가 기회를 요청하세요.`;
+    return false;
+  }
+  const qrIdx = team.slots.findIndex(slot => slot.type === "qr");
+  const targetIdx = qrIdx >= 0 ? qrIdx : 0;
+  const mission = team.slots[targetIdx];
+  team.qrScansUsed = used + 1;
+  mission.scannedQr = qrNum;
+  mission.scannedQrs = [...new Set([...(mission.scannedQrs || []), qrNum])].filter(n => [1,2,3].includes(n));
+  recordLocalOverride(tid, ov => { ov.scannedBySlot[targetIdx] = qrNum; });
+  qrScanNoticeTeam = tid;
+  qrScanNotice = `QR코드 ${qrNum} 스캔 완료 · 총 ${team.qrScansUsed}/${getQrScanLimit(team)}회 사용`;
+  return true;
+}
 
 function setSyncPill(text, isLive = false) {
   const el = document.getElementById("syncStatusPill");
@@ -412,6 +723,55 @@ function generateHardMathOneExpr() {
   return hardTemplates[randInt(0, hardTemplates.length - 1)];
 }
 
+// Evaluate only the arithmetic grammar used by the number-card mission.
+// This replaces Function/eval so participant input is never executed as JavaScript.
+function evaluateArithmeticExpression(source) {
+  const tokens = String(source || '').match(/\d+(?:\.\d+)?|[()+\-*/]/g) || [];
+  const compact = String(source || '').replace(/\s+/g, '');
+  if (!compact || tokens.join('') !== compact) throw new Error('Invalid expression');
+  let index = 0;
+  function parseExpression() {
+    let value = parseTerm();
+    while (tokens[index] === '+' || tokens[index] === '-') {
+      const op = tokens[index++];
+      const rhs = parseTerm();
+      value = op === '+' ? value + rhs : value - rhs;
+    }
+    return value;
+  }
+  function parseTerm() {
+    let value = parseUnary();
+    while (tokens[index] === '*' || tokens[index] === '/') {
+      const op = tokens[index++];
+      const rhs = parseUnary();
+      if (op === '/' && rhs === 0) throw new Error('Division by zero');
+      value = op === '*' ? value * rhs : value / rhs;
+    }
+    return value;
+  }
+  function parseUnary() {
+    if (tokens[index] === '+') { index++; return parseUnary(); }
+    if (tokens[index] === '-') { index++; return -parseUnary(); }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const token = tokens[index];
+    if (token === '(') {
+      index++;
+      const value = parseExpression();
+      if (tokens[index] !== ')') throw new Error('Missing closing parenthesis');
+      index++;
+      return value;
+    }
+    if (!token || !/^\d+(?:\.\d+)?$/.test(token)) throw new Error('Expected a number');
+    index++;
+    return Number(token);
+  }
+  const result = parseExpression();
+  if (index !== tokens.length || !Number.isFinite(result)) throw new Error('Invalid expression');
+  return result;
+}
+
 function generateFormula(target, count) {
   const ops = ["+", "-", "*"];
   for (let i = 0; i < 2000; i++) {
@@ -421,7 +781,7 @@ function generateFormula(target, count) {
     for (let j = 0; j < chosenOps.length; j++) expr = `(${expr}${chosenOps[j]}${nums[j + 1]})`;
     const cleanExpr = count <= 4 ? expr.slice(1, -1) : expr;
     try {
-      const val = Function(`"use strict"; return (${cleanExpr});`)();
+      const val = evaluateArithmeticExpression(cleanExpr);
       if (Number.isFinite(val) && Math.abs(val - target) < 1e-9) {
         return { target, count, cards: nums, formula: cleanExpr };
       }
@@ -436,9 +796,9 @@ function makeMissionFromPreset(p) {
     return {
       type: "qr", title: "방 안 QR코드 단서 추리",
       qrAnswer: p.qrAnswer || "",
-      qrMorphemeCount: Number(p.qrMorphemeCount) || String(p.qrAnswer || "").length || 2,
+      qrSyllableCount: countKoreanSyllables(p.qrAnswer || ""),
       qr1: p.qr1 || "", qr2: p.qr2 || "", qr3: p.qr3 || "",
-      scannedQr: null, solved: false
+      scannedQr: null, scannedQrs: [], solved: false
     };
   }
   if (p.type === "chosung") {
@@ -469,43 +829,60 @@ function getDefaultBaseUrl() {
 }
 const defaultBaseUrl = getDefaultBaseUrl();
 
-function createInitialState() {
+function createTeamState(tid) {
+  const start = (tid - 1) % DEFAULT_TABLE.length;
   return {
-    team: 1,
-    baseUrl: defaultBaseUrl,
-    endingImageData: "",
-    problemTable: DEFAULT_TABLE.map(x => ({ ...x })),
-    teams: {
-      1: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h1", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[0]), makeMissionFromPreset(DEFAULT_TABLE[1]), makeMissionFromPreset(DEFAULT_TABLE[2])] },
-      2: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h3", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[1]), makeMissionFromPreset(DEFAULT_TABLE[2]), makeMissionFromPreset(DEFAULT_TABLE[3])] },
-      3: { stage: 1, totalSec: 0, stageSec: 0, running: false, solvedFinal: false, hint4Id: "h6", mathOneExpr: generateHardMathOneExpr(), slots: [makeMissionFromPreset(DEFAULT_TABLE[2]), makeMissionFromPreset(DEFAULT_TABLE[3]), makeMissionFromPreset(DEFAULT_TABLE[4])] }
-    }
+    teamName: "", earlyStart: tid <= 2,
+    qrScansUsed: 0, qrExtraScans: 0,
+    stage: 1, totalSec: 0, stageSec: 0, running: false, timerStartedAt: null, solvedFinal: false,
+    ops: { status: "notStarted", room: null, queueAt: 0, recreationActive: false, recreationTotalSec: 0, recreationStartedAt: null },
+    hint4Id: tid === 1 ? "h1" : tid === 2 ? "h3" : tid === 3 ? "h6" : "h1",
+    memberCount: 5,
+    publicReveal: { stage: 1, chosungHint: false, finalClue: false, finalExtra: false },
+    mathOneExpr: generateHardMathOneExpr(),
+    slots: [0, 1, 2].map(offset => makeMissionFromPreset(DEFAULT_TABLE[(start + offset) % DEFAULT_TABLE.length]))
   };
+}
+
+function createInitialState() {
+  const teams = {};
+  for (let tid = 1; tid <= 3; tid++) teams[tid] = createTeamState(tid);
+  return { team: 1, teamCount: 3, operationLogs: {}, opsConfig: { followReleased: false, earlyTeams: [1, 2] }, baseUrl: defaultBaseUrl, endingImageData: "", problemTable: DEFAULT_TABLE.map(x => ({ ...x })), settings: { personName: "홍지수 형제", personAge: 35, personBirthDate: "", eventDate: "", showPublicTeam: true, showPublicTimer: false, showPublicClue: true }, teams };
 }
 
 function normalizeState(parsed) {
   const fresh = createInitialState();
   if (!parsed || typeof parsed !== "object" || !parsed.teams) return fresh;
-  if (Array.isArray(parsed.problemTable) && parsed.problemTable.length > 0) fresh.problemTable = parsed.problemTable;
-  [1, 2, 3].forEach(tid => {
+  if (Array.isArray(parsed.problemTable) && parsed.problemTable.length > 0) fresh.problemTable = parsed.problemTable.map(normalizeQrSyllableFields);
+  const existingIds = Object.keys(parsed.teams).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 20);
+  const requestedCount = Number(parsed.teamCount);
+  fresh.teamCount = Math.min(20, Math.max(1, Number.isFinite(requestedCount) && requestedCount > 0 ? Math.floor(requestedCount) : Math.max(3, ...existingIds)));
+  existingIds.forEach(tid => {
     const pt = parsed.teams[tid];
-    if (pt) {
-      const rawSlots = Array.isArray(pt.slots) ? pt.slots : (pt.slots && typeof pt.slots === "object" ? Object.values(pt.slots) : null);
-      const slots = rawSlots && rawSlots.length === 3
-        ? rawSlots.map((s, idx) => ({ ...fresh.teams[tid].slots[idx], ...s, scannedQr: s && s.scannedQr != null ? Number(s.scannedQr) : null }))
-        : fresh.teams[tid].slots;
-      fresh.teams[tid] = {
-        ...fresh.teams[tid],
-        ...pt,
-        stage: Number(pt.stage) || 1,
-        slots,
-        mathOneExpr: pt.mathOneExpr || generateHardMathOneExpr()
-      };
-    }
+    if (!pt) return;
+    const base = createTeamState(tid);
+    const rawSlots = Array.isArray(pt.slots) ? pt.slots : (pt.slots && typeof pt.slots === "object" ? Object.values(pt.slots) : null);
+    const slots = rawSlots && rawSlots.length === 3
+      ? rawSlots.map((slot, idx) => {
+          const merged = { ...base.slots[idx], ...slot, scannedQr: slot && slot.scannedQr != null ? Number(slot.scannedQr) : null, scannedQrs: Array.isArray(slot?.scannedQrs) ? slot.scannedQrs.map(Number).filter(n => [1,2,3].includes(n)) : (slot?.scannedQr != null ? [Number(slot.scannedQr)] : []) };
+          return normalizeQrSyllableFields(merged);
+        })
+      : base.slots;
+    const legacyQrCount = new Set(slots.filter(slot => slot?.type === "qr").flatMap(slot => [...(slot.scannedQrs || []), ...(Number(slot.scannedQr) ? [Number(slot.scannedQr)] : [])])).size;
+    const savedQrCount = Number(pt.qrScansUsed);
+    fresh.teams[tid] = { ...base, ...pt, teamName: typeof pt.teamName === "string" ? pt.teamName : "", earlyStart: pt.earlyStart != null ? Boolean(pt.earlyStart) : tid <= 2, qrScansUsed: Number.isFinite(savedQrCount) && savedQrCount >= 0 ? Math.floor(savedQrCount) : legacyQrCount, qrExtraScans: Math.max(0, Math.floor(Number(pt.qrExtraScans) || 0)), stage: Number(pt.stage) || 1, slots, publicReveal: { ...base.publicReveal, ...(pt.publicReveal || {}) }, ops: { ...base.ops, ...(pt.ops || {}), preferredRoom: ["qr", "chosung", "number"].includes(pt.ops?.preferredRoom) ? pt.ops.preferredRoom : null, recreationTotalSec: Math.max(0, Number(pt.ops?.recreationTotalSec) || 0), recreationStartedAt: Number(pt.ops?.recreationStartedAt) > 0 ? Number(pt.ops.recreationStartedAt) : (pt.ops?.recreationActive ? Date.now() : null) }, timerStartedAt: Number(pt.timerStartedAt) > 0 ? Number(pt.timerStartedAt) : (pt.running ? Date.now() : null), mathOneExpr: pt.mathOneExpr || base.mathOneExpr };
   });
-  fresh.team = [1, 2, 3].includes(Number(parsed.team)) ? Number(parsed.team) : 1;
+  for (let tid = 1; tid <= fresh.teamCount; tid++) if (!fresh.teams[tid]) fresh.teams[tid] = createTeamState(tid);
+  fresh.team = Math.min(fresh.teamCount, Math.max(1, Number(parsed.team) || 1));
+  fresh.opsConfig = { ...fresh.opsConfig, ...(parsed.opsConfig || {}) };
+  fresh.opsConfig.earlyTeams = Array.isArray(parsed.opsConfig?.earlyTeams)
+    ? parsed.opsConfig.earlyTeams.map(Number).filter(tid => Number.isInteger(tid) && tid >= 1 && tid <= 20)
+    : existingIds.filter(tid => fresh.teams[tid]?.earlyStart);
+  for (let tid = 1; tid <= fresh.teamCount; tid++) fresh.teams[tid].earlyStart = fresh.opsConfig.earlyTeams.includes(tid);
+  fresh.operationLogs = parsed.operationLogs && typeof parsed.operationLogs === "object" && !Array.isArray(parsed.operationLogs) ? parsed.operationLogs : {};
   fresh.baseUrl = parsed.baseUrl || defaultBaseUrl;
   fresh.endingImageData = parsed.endingImageData || "";
+  fresh.settings = { ...fresh.settings, ...(parsed.settings || {}) };
   return fresh;
 }
 
@@ -522,8 +899,14 @@ function loadState() {
 let state = loadState();
 try {
   const savedDeviceTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY));
-  if ([1, 2, 3].includes(savedDeviceTeam)) state.team = savedDeviceTeam;
-} catch (_) {}
+  if (Number.isInteger(savedDeviceTeam) && savedDeviceTeam >= 1 && savedDeviceTeam <= state.teamCount) {
+    state.team = savedDeviceTeam;
+    deviceTeamChosen = true;
+  } else {
+    localStorage.removeItem(DEVICE_TEAM_KEY);
+    deviceTeamChosen = false;
+  }
+} catch (_) { deviceTeamChosen = false; }
 
 function recordLocalOverride(tid, patchFn) {
   if (!localOverrides.teams[tid]) {
@@ -535,7 +918,9 @@ function recordLocalOverride(tid, patchFn) {
 
 function applyLocalOverridesToState() {
   const now = Date.now();
-  [1, 2, 3].forEach(tid => {
+  Object.keys(localOverrides.teams).forEach(key => {
+    const tid = Number(key);
+    if (!state.teams[tid]) return;
     const ov = localOverrides.teams[tid];
     if (!ov) return;
     if (now > ov.expiresAt) {
@@ -550,25 +935,136 @@ function applyLocalOverridesToState() {
         const idx = Number(sIdx);
         if (state.teams[tid].slots[idx] && ov.scannedBySlot[idx] != null) {
           state.teams[tid].slots[idx].scannedQr = ov.scannedBySlot[idx];
+          const existing = state.teams[tid].slots[idx].scannedQrs || [];
+          state.teams[tid].slots[idx].scannedQrs = [...new Set([...existing, Number(ov.scannedBySlot[idx])])].filter(n => [1,2,3].includes(n));
         }
       });
     }
   });
 }
 
+function cloneGameState(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+// Build a minimal Firebase patch. Team fields are written independently so a
+// change from Team 2 does not replace the complete state (or Team 1's data).
+// The local team selector is device-specific and is intentionally not synced.
+function collectSyncDiff(patch, path, before, after) {
+  if (JSON.stringify(before) === JSON.stringify(after)) return;
+  const beforeIsObject = before !== null && typeof before === "object" && !Array.isArray(before);
+  const afterIsObject = after !== null && typeof after === "object" && !Array.isArray(after);
+  if (beforeIsObject && afterIsObject) {
+    const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+    keys.forEach(key => collectSyncDiff(
+      patch,
+      path ? `${path}/${key}` : key,
+      before[key],
+      after[key]
+    ));
+    return;
+  }
+  if (after === undefined) patch[path] = null;
+  else patch[path] = after;
+}
+
+function buildSyncPatch(previous, current) {
+  const patch = {};
+  if (!previous) return patch;
+
+  const teamIds = new Set([
+    ...Object.keys(previous.teams || {}),
+    ...Object.keys(current.teams || {})
+  ]);
+  teamIds.forEach(tid => collectSyncDiff(
+    patch, `teams/${tid}`, previous.teams?.[tid], current.teams?.[tid]
+  ));
+
+  const globalKeys = new Set([
+    ...Object.keys(previous), ...Object.keys(current)
+  ]);
+  globalKeys.delete("team"); // Team selection belongs to each device.
+  globalKeys.delete("teams");
+  globalKeys.forEach(key => collectSyncDiff(patch, key, previous[key], current[key]));
+  return patch;
+}
+
+function applySyncPatchToObject(target, patch) {
+  Object.entries(patch || {}).forEach(([path, value]) => {
+    const parts = String(path).split("/").filter(Boolean);
+    if (!parts.length) return;
+    let node = target;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const key = parts[i];
+      if (!node[key] || typeof node[key] !== "object" || Array.isArray(node[key])) node[key] = {};
+      node = node[key];
+    }
+    const leaf = parts[parts.length - 1];
+    if (value === null || value === undefined) delete node[leaf];
+    else node[leaf] = cloneGameState(value);
+  });
+  return target;
+}
+
+function applyCommittedFirebaseState(value) {
+  if (!value) return;
+  const localTeam = state.team;
+  isApplyingRemote = true;
+  state = normalizeState(value);
+  state.team = Math.min(state.teamCount, Math.max(1, localTeam));
+  if (deviceTeamChosen) {
+    try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
+  }
+  lastSyncedState = cloneGameState(state);
+  applyLocalOverridesToState();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  isApplyingRemote = false;
+  firebaseReady = true;
+  setSyncPill("실시간 동기화 연결됨", true);
+  rerenderVisibleViews();
+}
+
 function persistState(pushRemote = true) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-  if (pushRemote && !isApplyingRemote && dbRef) {
-    lastLocalWriteTs = Date.now();
-    set(dbRef, state).catch(() => setSyncPill("동기화 오류", false));
+  if (pushRemote && !isApplyingRemote && dbRef && lastSyncedState) {
+    const snapshot = cloneGameState(state);
+    pendingFirebaseWrites++;
+    firebaseWriteQueue = firebaseWriteQueue.catch(() => {}).then(async () => {
+      const patch = buildSyncPatch(lastSyncedState, snapshot);
+      if (!Object.keys(patch).length) return null;
+      lastLocalWriteTs = Date.now();
+      // Apply this device's changed leaves to the latest database value inside
+      // a root transaction. Concurrent edits to unrelated teams/fields survive.
+      const result = await runTransaction(dbRef, current => {
+        const base = current && typeof current === "object"
+          ? cloneGameState(current)
+          : cloneGameState(snapshot);
+        return applySyncPatchToObject(base, patch);
+      });
+      if (!result.committed) throw new Error("Firebase transaction was not committed");
+      const committedValue = result.snapshot.val();
+      if (committedValue) lastSyncedState = normalizeState(committedValue);
+      return committedValue;
+    }).then(committedValue => {
+      pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+      if (committedValue && pendingFirebaseWrites === 0) {
+        applyCommittedFirebaseState(committedValue);
+      }
+    }).catch(() => {
+      pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+      setSyncPill("동기화 오류 · 재연결 필요", false);
+    });
   }
 }
 
 function rerenderVisibleViews() {
+  renderJoinTeamOptions();
+  renderTeamSelectors();
   populatePresetDropdown(document.getElementById("mPresetSelect").value);
   renderPlayer();
   renderFinalAndEnding();
   if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
+  if (presentationOpenInThisTab && !document.getElementById("presentationView").classList.contains("hidden")) renderPresentation();
   if (!document.getElementById("masterView").classList.contains("hidden")) {
     renderMaster();
     loadHintSettingsToEditor();
@@ -585,30 +1081,416 @@ function initFirebaseSync() {
     onValue(dbRef, snap => {
       const val = snap.val();
       if (val) {
-        if (Date.now() - lastLocalWriteTs < 300) {
+        // While local transactions are queued, never replace in-progress local
+        // edits with an older listener snapshot. The transaction result merges
+        // the latest remote value and will reconcile the view when the queue drains.
+        if (pendingFirebaseWrites > 0) {
           setSyncPill("실시간 동기화 연결됨", true);
           return;
         }
         isApplyingRemote = true;
         let localTeam = state.team;
-        try { const savedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)); if ([1, 2, 3].includes(savedTeam)) localTeam = savedTeam; } catch (_) {}
+        try { const savedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)); if (Number.isInteger(savedTeam) && savedTeam >= 1 && savedTeam <= 20) localTeam = savedTeam; } catch (_) {}
         state = normalizeState(val);
-        state.team = localTeam;
+        state.team = Math.min(state.teamCount, Math.max(1, localTeam));
+        if (deviceTeamChosen) { try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {} }
+        lastSyncedState = cloneGameState(state);
         applyLocalOverridesToState();
+        firebaseReady = true;
+        const qrWasApplied = applyPendingQrScan();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
         isApplyingRemote = false;
+        if (qrWasApplied) persistState(true);
         setSyncPill("실시간 동기화 연결됨", true);
         rerenderVisibleViews();
       } else {
-        setSyncPill("실시간 동기화 연결됨", true);
-        set(dbRef, state).catch(() => {});
+        // Initialize an empty shared game atomically. If multiple devices open
+        // the game for the first time together, only the first transaction wins;
+        // later clients load that committed state instead of overwriting it.
+        const initialData = cloneGameState(state);
+        lastLocalWriteTs = Date.now();
+        runTransaction(dbRef, current => current === null ? initialData : undefined)
+          .then(result => {
+            const committedValue = result.snapshot.val();
+            if (committedValue) {
+              const localTeam = state.team;
+              isApplyingRemote = true;
+              state = normalizeState(committedValue);
+              state.team = Math.min(state.teamCount, Math.max(1, localTeam));
+              if (deviceTeamChosen) { try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {} }
+              lastSyncedState = cloneGameState(state);
+              firebaseReady = true;
+              const qrWasApplied = applyPendingQrScan();
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+              isApplyingRemote = false;
+              if (qrWasApplied) persistState(true);
+              setSyncPill("실시간 동기화 연결됨", true);
+              rerenderVisibleViews();
+            } else {
+              firebaseReady = true;
+              setSyncPill("실시간 동기화 연결됨", true);
+              applyDeferredQrAfterSync();
+            }
+          })
+          .catch(() => {
+            firebaseReady = true;
+            setSyncPill("동기화 오류", false);
+            applyDeferredQrAfterSync();
+          });
       }
     }, () => {
+      firebaseReady = true;
       setSyncPill("동기화 연결 실패", false);
+      applyDeferredQrAfterSync();
     });
   } catch (_) {
+    firebaseReady = true;
     setSyncPill("Firebase 초기화 오류", false);
+    applyDeferredQrAfterSync();
   }
+}
+
+const ROOM_LABELS = { qr: "QR 장소", chosung: "초성 장소", number: "숫자 장소" };
+const OPS_LABELS = { notStarted: "출발 전", waiting: "장소 대기", inMission: "미션 진행 중", recreation: "레크레이션 중", finished: "본 게임 완료" };
+
+function isEarlyTeam(tid) {
+  return Array.isArray(state.opsConfig?.earlyTeams)
+    ? state.opsConfig.earlyTeams.includes(Number(tid))
+    : Number(tid) <= 2;
+}
+function getTeamLabel(tid) {
+  const name = String(state.teams[tid]?.teamName || "").trim();
+  return name ? `${tid}팀 · ${name}` : `${tid}팀`;
+}
+function getTeamDisplayName(tid) {
+  const name = String(state.teams[tid]?.teamName || "").trim();
+  return name || `${tid}팀`;
+}
+function escapeAttr(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/\"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function updateTeamIdentity(tid, field, value) {
+  if (!requireStaffSession("팀 정보 수정")) return;
+  const team = state.teams[tid];
+  if (!team) return;
+  if (field === "name") team.teamName = String(value || "").trim().slice(0, 24);
+  if (field === "early") {
+    const early = new Set(Array.isArray(state.opsConfig?.earlyTeams) ? state.opsConfig.earlyTeams : [1, 2]);
+    if (value) early.add(Number(tid)); else early.delete(Number(tid));
+    if (early.size === 0) { alert("선발대는 최소 한 팀 이상 지정해야 합니다."); renderMaster(); return; }
+    state.opsConfig = { ...(state.opsConfig || {}), earlyTeams: [...early].sort((a,b) => a-b), followReleased: false };
+    for (let n = 1; n <= state.teamCount; n++) state.teams[n].earlyStart = early.has(n);
+  }
+  persistState(true);
+  renderMaster();
+  renderTeamSelectors();
+}
+function missionRoomForTeam(tid) {
+  const t = state.teams[tid];
+  if (!t || Number(t.stage) > 3) return null;
+  const mission = t.slots[Math.max(0, Number(t.stage || 1) - 1)];
+  return mission && mission.type ? mission.type : null;
+}
+
+function getRoomOccupant(roomType, exceptTid = null) {
+  for (let tid = 1; tid <= state.teamCount; tid++) {
+    if (tid === exceptTid) continue;
+    const ops = state.teams[tid]?.ops || {};
+    if (ops.status === "inMission" && ops.room === roomType) return tid;
+  }
+  return null;
+}
+
+function getTeamTimerSeconds(t, field) {
+  const stored = Math.max(0, Number(t?.[field]) || 0);
+  if (!t?.running || !t.timerStartedAt) return stored;
+  const liveSeconds = Math.max(0, Math.floor((Date.now() - Number(t.timerStartedAt)) / 1000));
+  return stored + liveSeconds;
+}
+
+function startTeamTimer(t) {
+  if (!t || t.running) return;
+  t.running = true;
+  t.timerStartedAt = Date.now();
+}
+
+function getRecreationSeconds(t) {
+  const ops = t?.ops || {};
+  const stored = Math.max(0, Number(ops.recreationTotalSec) || 0);
+  if (!ops.recreationActive || !ops.recreationStartedAt) return stored;
+  return stored + Math.max(0, Math.floor((Date.now() - Number(ops.recreationStartedAt)) / 1000));
+}
+
+function startTeamRecreation(t) {
+  if (!t) return;
+  t.ops = { ...(t.ops || {}) };
+  if (t.ops.recreationActive && t.ops.recreationStartedAt) return;
+  t.ops.recreationActive = true;
+  t.ops.recreationStartedAt = Date.now();
+}
+
+function stopTeamRecreation(t) {
+  if (!t?.ops) return;
+  if (t.ops.recreationActive && t.ops.recreationStartedAt) {
+    const elapsed = Math.max(0, Math.floor((Date.now() - Number(t.ops.recreationStartedAt)) / 1000));
+    t.ops.recreationTotalSec = Math.max(0, Number(t.ops.recreationTotalSec) || 0) + elapsed;
+  }
+  t.ops.recreationActive = false;
+  t.ops.recreationStartedAt = null;
+}
+
+function stopTeamTimer(t) {
+  if (!t) return;
+  if (t.running && t.timerStartedAt) {
+    const elapsed = Math.max(0, Math.floor((Date.now() - Number(t.timerStartedAt)) / 1000));
+    t.totalSec = Math.max(0, Number(t.totalSec) || 0) + elapsed;
+    t.stageSec = Math.max(0, Number(t.stageSec) || 0) + elapsed;
+  }
+  t.running = false;
+  t.timerStartedAt = null;
+}
+
+function dispatchWaitingTeams() {
+  let changed = false;
+  const roomTypes = ["qr", "chosung", "number"];
+  for (let tid = 1; tid <= state.teamCount; tid++) {
+    const ops = state.teams[tid]?.ops;
+    if (ops?.preferredRoom && missionRoomForTeam(tid) !== ops.preferredRoom) {
+      ops.preferredRoom = null;
+      changed = true;
+    }
+  }
+  // 진행요원이 특정 장소에 등록한 팀을 해당 장소가 비는 즉시 우선 배정한다.
+  // 수동 배정 모드에서도 명시적인 장소 대기 요청은 자동 처리한다.
+  roomTypes.forEach(room => {
+    if (getRoomOccupant(room)) return;
+    const candidates = [];
+    for (let tid = 1; tid <= state.teamCount; tid++) {
+      const t = state.teams[tid];
+      const ops = t?.ops || {};
+      if (!["waiting", "recreation"].includes(ops.status)) continue;
+      if (!isEarlyTeam(tid) && !state.opsConfig?.followReleased) continue;
+      if (missionRoomForTeam(tid) !== room) continue;
+      if (ops.preferredRoom === room) candidates.push({ tid, priority: 0 });
+    }
+    candidates.sort((a, b) => {
+      const qa = Number(state.teams[a.tid].ops?.queueAt) || a.tid;
+      const qb = Number(state.teams[b.tid].ops?.queueAt) || b.tid;
+      return qa - qb || a.tid - b.tid;
+    });
+    if (!candidates.length) return;
+    const tid = candidates[0].tid;
+    const t = state.teams[tid];
+    stopTeamRecreation(t);
+    t.ops = { ...(t.ops || {}), status: "inMission", room, preferredRoom: null };
+    startTeamTimer(t);
+    recordOperationLog(tid, "장소 대기 자동 배정", `${ROOM_LABELS[room]} 장소가 비어 대기 요청 순서로 입장`);
+    changed = true;
+  });
+
+  // 수동 모드에서는 일반 자동 배정을 멈추되, 위에서 처리한 장소 지정 대기는 유지한다.
+  if (state.opsConfig?.manualDispatchMode) return changed;
+
+  // 일반 대기 팀은 장소별로 독립적으로 처리한다. 한 장소의 대기가 다른 장소 배정을 막지 않는다.
+  roomTypes.forEach(room => {
+    if (getRoomOccupant(room)) return;
+    const candidates = [];
+    for (let tid = 1; tid <= state.teamCount; tid++) {
+      const t = state.teams[tid];
+      const ops = t?.ops || {};
+      if (!["waiting", "recreation"].includes(ops.status)) continue;
+      if (!isEarlyTeam(tid) && !state.opsConfig?.followReleased) continue;
+      if (missionRoomForTeam(tid) !== room) continue;
+      if (ops.preferredRoom && ops.preferredRoom !== room) continue;
+      candidates.push(tid);
+    }
+    candidates.sort((a, b) => {
+      const qa = Number(state.teams[a].ops?.queueAt) || a;
+      const qb = Number(state.teams[b].ops?.queueAt) || b;
+      return qa - qb || a - b;
+    });
+    if (!candidates.length) return;
+    const tid = candidates[0];
+    const t = state.teams[tid];
+    stopTeamRecreation(t);
+    t.ops = { ...(t.ops || {}), status: "inMission", room, preferredRoom: null };
+    startTeamTimer(t);
+    recordOperationLog(tid, "자동 장소 배정", `${ROOM_LABELS[room]} 빈 장소에 대기 순서로 입장`);
+    changed = true;
+  });
+
+  // 입장하지 못한 팀은 레크레이션/대기 상태를 유지하고 미션 타이머는 반드시 정지한다.
+  for (let tid = 1; tid <= state.teamCount; tid++) {
+    const t = state.teams[tid];
+    const ops = t?.ops || {};
+    if (!["waiting", "recreation"].includes(ops.status)) continue;
+    if (!isEarlyTeam(tid) && !state.opsConfig?.followReleased) {
+      if (ops.status !== "recreation" || ops.room !== null) changed = true;
+      ops.status = "recreation"; ops.room = null;
+      if (!ops.recreationActive) startTeamRecreation(t);
+    }
+    // 장소가 아직 차 있으면 기존 레크레이션 상태와 누적 타이머를 유지한다.
+    stopTeamTimer(t);
+  }
+  return changed;
+}
+
+function requestRoomWaitlist(tid, roomType) {
+  if (!requireStaffSession("특정 장소 대기 등록")) return;
+  const t = state.teams[tid];
+  if (!t) return alert("팀 정보를 찾을 수 없습니다.");
+  if (!["waiting", "recreation"].includes(t.ops?.status)) return alert("대기 중인 팀만 장소 대기를 등록할 수 있습니다.");
+  if (!isEarlyTeam(tid) && !state.opsConfig?.followReleased) return alert("후발대는 선발대 중 한 팀이 첫 미션을 완료한 뒤 투입할 수 있습니다.");
+  const expectedRoom = missionRoomForTeam(tid);
+  if (!expectedRoom || expectedRoom !== roomType) {
+    return alert("현재 팀의 다음 문제와 연결된 장소만 대기 등록할 수 있습니다. 문제 순서를 바꾸지 않고 장소만 변경하면 다른 팀 전용 문제가 표시될 수 있습니다.");
+  }
+  const existing = getRoomOccupant(roomType, tid);
+  if (t.ops?.preferredRoom === roomType) {
+    return alert(`${ROOM_LABELS[roomType]} 대기 요청이 이미 등록되어 있습니다.`);
+  }
+  if (!window.confirm(`${getTeamDisplayName(tid)}을(를) ${ROOM_LABELS[roomType]} 장소에 우선 대기 등록하시겠습니까?\n장소가 비어 있으면 즉시 배정되고, 사용 중이면 해당 장소가 비는 즉시 우선 입장합니다.`)) return;
+  t.ops = { ...(t.ops || {}), preferredRoom: roomType, queueAt: Number(t.ops?.queueAt) || Date.now() };
+  if (existing) {
+    t.ops.status = "recreation";
+    startTeamRecreation(t);
+    stopTeamTimer(t);
+  }
+  recordOperationLog(tid, "장소 대기 등록", `${ROOM_LABELS[roomType]} ${existing ? "사용 종료 대기" : "즉시 배정 요청"}`);
+  const assigned = dispatchWaitingTeams();
+  persistState(true);
+  renderMaster(); renderAgent(); renderPlayer();
+  if (!assigned && existing) alert(`${ROOM_LABELS[roomType]} 장소가 비면 이 팀을 우선 배정합니다.`);
+}
+function toggleManualDispatchMode() {
+  if (!requireStaffSession("장소 수동 배정 모드 변경")) return;
+  const enabling = !state.opsConfig?.manualDispatchMode;
+  if (enabling && !window.confirm("자동 장소 배정을 멈추고 수동 배정 모드로 전환하시겠습니까?\n대기 중인 팀은 진행요원이 직접 배정해야 입장합니다.")) return;
+  state.opsConfig = { ...(state.opsConfig || {}), manualDispatchMode: enabling };
+  recordOperationLog(0, enabling ? "수동 배정 모드 시작" : "자동 배정 모드 복귀", enabling ? "대기 팀 자동 배정 중지" : "대기 순서에 따라 빈 장소 자동 배정 재개");
+  if (!enabling) dispatchWaitingTeams();
+  persistState(true);
+  renderMaster(); renderAgent(); renderPlayer();
+}
+
+function manuallyDispatchTeam(tid, roomType) {
+  if (!requireStaffSession("팀 수동 장소 배정")) return;
+  if (!state.opsConfig?.manualDispatchMode) return alert("먼저 관리자 화면에서 수동 배정 모드를 켜 주세요.");
+  const t = state.teams[tid];
+  if (!t) return alert("팀 정보를 찾을 수 없습니다.");
+  const status = t.ops?.status || "notStarted";
+  if (status !== "waiting" && status !== "recreation") return alert("대기 중인 팀만 수동 배정할 수 있습니다.");
+  if (!isEarlyTeam(tid) && !state.opsConfig?.followReleased) return alert("후발대는 선발대 중 한 팀이 첫 미션을 완료한 뒤 투입할 수 있습니다.");
+  const expectedRoom = missionRoomForTeam(tid);
+  if (!expectedRoom || expectedRoom !== roomType) return alert("이 팀의 다음 미션과 일치하는 장소만 배정할 수 있습니다.");
+  const occupant = getRoomOccupant(roomType, tid);
+  if (occupant) return alert(`${ROOM_LABELS[roomType]}은(는) 현재 다른 팀이 사용 중입니다.`);
+  if (!window.confirm(`${getTeamDisplayName(tid)}을(를) ${ROOM_LABELS[roomType]}에 수동 배정하시겠습니까?\n현재 대기 순서보다 먼저 입장할 수 있습니다.`)) return;
+  stopTeamRecreation(t);
+  t.ops = { ...(t.ops || {}), status: "inMission", room: roomType, queueAt: Number(t.ops?.queueAt) || Date.now() };
+  startTeamTimer(t);
+  recordOperationLog(tid, "수동 장소 배정", `${ROOM_LABELS[roomType]} 입장 · 진행요원 수동 배정`);
+  persistState(true);
+  renderMaster(); renderAgent(); renderPlayer();
+}
+
+function startTeamOperation(tid) {
+  if (!requireStaffSession("팀 출발 및 대기 등록")) return;
+  const t = state.teams[tid];
+  if (!t || t.ops?.status === "inMission") return;
+  if (Number(t.stage) > 3) { stopTeamRecreation(t); t.ops = { ...t.ops, status: "finished", room: null, recreationActive: false, recreationStartedAt: null }; }
+  else {
+    t.ops = { ...(t.ops || {}), status: !isEarlyTeam(tid) && !state.opsConfig?.followReleased ? "recreation" : "waiting", room: null, queueAt: Date.now() };
+    startTeamRecreation(t);
+    dispatchWaitingTeams();
+  }
+  persistState(true); renderMaster(); renderAgent(); renderPlayer();
+}
+
+function setTeamRecreation(tid, active) {
+  if (!requireStaffSession("레크리에이션 상태 변경")) return;
+  const t = state.teams[tid];
+  if (!t || t.ops?.status === "notStarted" || t.ops?.status === "finished") return;
+  if (t.ops?.status === "inMission") {
+    if (active) return alert("미션 장소에서 먼저 이동 처리해 주세요.");
+    return;
+  }
+  t.ops.status = active ? "recreation" : "waiting";
+  t.ops.room = null;
+  if (active) startTeamRecreation(t); else stopTeamRecreation(t);
+  if (!t.ops.queueAt) t.ops.queueAt = Date.now();
+  recordOperationLog(tid, active ? "레크레이션 시작" : "레크레이션 종료", `누적 ${fmtTime(getRecreationSeconds(t))}`);
+  dispatchWaitingTeams();
+  persistState(true); renderMaster(); renderAgent(); renderPlayer();
+}
+
+function recordOperationLog(tid, action, detail) {
+  if (!state.operationLogs || typeof state.operationLogs !== "object" || Array.isArray(state.operationLogs)) state.operationLogs = {};
+  const now = Date.now();
+  const id = `${now}_${Math.random().toString(36).slice(2, 8)}`;
+  state.operationLogs[id] = {
+    at: now,
+    teamId: Number(tid) || 0,
+    teamName: tid && state.teams[tid] ? getTeamDisplayName(tid) : "전체",
+    action: String(action || "기록"),
+    detail: String(detail || ""),
+    actor: "진행요원 인증"
+  };
+  const entries = Object.entries(state.operationLogs).sort((a, b) => Number(b[1]?.at || 0) - Number(a[1]?.at || 0));
+  entries.slice(100).forEach(([key]) => { delete state.operationLogs[key]; });
+}
+
+function blockUnsolvedAdvance(tid, sourceLabel) {
+  const t = state.teams[tid];
+  const stage = Math.min(3, Math.max(1, Number(t?.stage || 1)));
+  const mission = t?.slots?.[stage - 1];
+  const detail = `${sourceLabel}: ${stage}단계 정답 미확인 상태에서 다음 단계 이동 시도 차단`;
+  recordOperationLog(tid, "미션 이동 차단", detail);
+  persistState(true);
+  renderMaster();
+  alert("현재 미션의 정답이 확인되지 않았습니다. 정답 처리 후 다음 단계로 이동할 수 있습니다.");
+  return false;
+}
+
+function confirmTeamMove(tid) {
+  if (!requireStaffSession("미션 이동")) return;
+  const t = state.teams[tid];
+  if (!t || t.ops?.status !== "inMission") return alert("현재 미션 장소에 배정된 팀이 아닙니다.");
+  const currentMission = t.slots[Math.min(2, Math.max(0, Number(t.stage || 1) - 1))];
+  if (!currentMission?.solved) return blockUnsolvedAdvance(tid, "장소 이동");
+  const nextStageLabel = Number(t.stage) >= 3 ? "최종 4자리 암호 단계" : `미션 ${Number(t.stage) + 1}`;
+  if (!window.confirm(`현재 미션을 종료하고 ${nextStageLabel}(으)로 이동하시겠습니까?\n참가자 화면도 함께 전환됩니다.\n\n취소하면 현재 화면과 진행 상태가 그대로 유지됩니다.`)) return;
+  stopTeamTimer(t);
+  const wasFirstMission = Number(t.stage) === 1;
+  if (wasFirstMission && isEarlyTeam(tid) && state.teamCount > state.opsConfig?.earlyTeams?.length) {
+    state.opsConfig = { ...(state.opsConfig || {}), followReleased: true };
+  }
+  if (Number(t.stage) >= 3) {
+    t.stage = 4;
+    t.stageSec = 0;
+    t.running = false;
+    stopTeamRecreation(t);
+    t.ops = { ...t.ops, status: "finished", room: null, recreationActive: false, recreationStartedAt: null };
+  } else {
+    t.ops = { ...t.ops, status: "waiting", room: null, queueAt: Date.now() };
+    startTeamRecreation(t);
+    t.stage += 1;
+    t.stageSec = 0;
+    t.publicReveal = { stage: t.stage, chosungHint: false, finalClue: false, finalExtra: false };
+  }
+  recordOperationLog(tid, "미션 이동 완료", `${Number(t.stage) >= 4 ? "최종 암호 단계" : `${Number(t.stage)}단계`}로 이동`);
+  dispatchWaitingTeams();
+  persistState(true); rerenderVisibleViews();
+}
+
+function getOpsDescription(tid) {
+  const t = state.teams[tid];
+  const ops = t.ops || {};
+  if (ops.status === "inMission") return `${ROOM_LABELS[ops.room] || "미션 장소"}에서 진행 중`;
+  if (ops.status === "recreation") return "장소가 비기를 기다리며 레크레이션 진행";
+  if (ops.status === "waiting") return "다음 미션 장소 배정 대기";
+  if (ops.status === "finished") return "본 게임 미션 완료";
+  return "아직 출발하지 않음";
 }
 
 function getActiveMission(tid) {
@@ -628,6 +1510,14 @@ function extractChosungList(str) {
     }
   }
   return out;
+}
+
+function getSolvedMissionCount(team) {
+  return Array.isArray(team?.slots) ? team.slots.filter(slot => slot?.solved).length : 0;
+}
+
+function areAllMissionsSolved(team) {
+  return Array.isArray(team?.slots) && team.slots.length === 3 && team.slots.every(slot => Boolean(slot?.solved));
 }
 
 function computeFourDigitCode(tid) {
@@ -650,9 +1540,32 @@ function computeFourDigitCode(tid) {
   }
 
   const d3 = qrSlot
-    ? (Number(qrSlot.qrMorphemeCount) || String(qrSlot.qrAnswer || "").trim().length || 2) : 2;
+    ? (Number(qrSlot.qrSyllableCount) || countKoreanSyllables(qrSlot.qrAnswer || "") || 2) : 2;
 
-  const hObj = FOURTH_HINTS.find(h => h.id === t.hint4Id) || FOURTH_HINTS[5];
+  const baseHint = FOURTH_HINTS.find(h => h.id === t.hint4Id) || FOURTH_HINTS[5];
+  let hObj = baseHint;
+  if (baseHint.id === "h1") {
+    const answer = Math.max(0, Number(t.memberCount ?? 5) - 1) % 10;
+    hObj = { ...baseHint, label: `1번 · 우리 팀 인원 - 1 (답: ${answer})`, answer };
+  } else if (baseHint.id === "h3") {
+    hObj = { ...baseHint, label: `3번 · 오늘 모인 총 팀 수 × 2 (답: ${state.teamCount * 2})`, answer: state.teamCount * 2 };
+  } else if (baseHint.id === "h4") {
+    const settings = state.settings || {};
+    let age = Number(settings.personAge ?? 35);
+    if (settings.personBirthDate) {
+      const birth = new Date(`${settings.personBirthDate}T00:00:00`);
+      const refDate = settings.eventDate ? new Date(`${settings.eventDate}T00:00:00`) : new Date();
+      age = refDate.getFullYear() - birth.getFullYear();
+      if (refDate.getMonth() < birth.getMonth() || (refDate.getMonth() === birth.getMonth() && refDate.getDate() < birth.getDate())) age--;
+    }
+    const answer = String(Math.max(0, age)).split("").reduce((sum, digit) => sum + Number(digit), 0) % 10;
+    hObj = { ...baseHint, label: `4번 · ${settings.personName || "지정 인물"} 나이 각 자릿수 합 (답: ${answer})`, guide: `진행요원에게 '${settings.personName || "지정 인물"}의 나이 각 자릿수 합' 단서를 받으세요.`, answer };
+  } else if (baseHint.id === "h5") {
+    const date = state.settings?.eventDate ? new Date(`${state.settings.eventDate}T00:00:00`) : null;
+    const day = date && !Number.isNaN(date.getTime()) ? date.getDate() : 9;
+    const answer = String(day).split("").reduce((sum, digit) => sum + Number(digit), 0) % 10;
+    hObj = { ...baseHint, label: `5번 · 기준 날짜 ${date ? state.settings.eventDate : "미설정"} 일수 각 자릿수 합 (답: ${answer})`, guide: "진행요원에게 기준 날짜의 일수 각 자릿수 합 단서를 받으세요.", answer };
+  }
   const d4 = hObj.answer;
   const digits = [d1, rawD2, d3, d4].map(n => Math.abs(Number(n) || 0) % 10);
   return { d1: digits[0], d2: digits[1], d3: digits[2], d4: digits[3], code: digits.join(""), hintObj: hObj };
@@ -663,38 +1576,110 @@ function fmtTime(sec) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+function renderParticipantProgress(team, currentStage) {
+  const stepper = document.getElementById("pMissionStepper");
+  if (stepper) {
+    stepper.replaceChildren();
+    (team.slots || []).forEach((mission, index) => {
+      const item = document.createElement("div");
+      const isDone = Boolean(mission?.solved);
+      item.className = `mission-step${isDone ? " done" : index + 1 === currentStage ? " current" : ""}`;
+      const no = document.createElement("div"); no.className = "step-no"; no.textContent = `MISSION 0${index + 1}`;
+      const title = document.createElement("strong"); title.textContent = mission?.type === "qr" ? "QR 단서" : mission?.type === "chosung" ? "초성 퀴즈" : "숫자 조합";
+      const status = document.createElement("small"); status.textContent = isDone ? "해결 완료" : index + 1 === currentStage ? "현재 미션" : "대기";
+      item.append(no, title, status); stepper.appendChild(item);
+    });
+  }
+  const done = areAllMissionsSolved(team);
+  const count = getSolvedMissionCount(team);
+  const gate = document.getElementById("pFinalGate");
+  const title = document.getElementById("pFinalGateTitle");
+  const text = document.getElementById("pFinalGateText");
+  const button = document.getElementById("pFinalButton");
+  if (gate) gate.classList.toggle("ready", done);
+  if (title) title.textContent = done ? "최종 암호가 해제되었습니다" : "최종 암호 잠금 상태";
+  if (text) text.textContent = done ? "세 가지 미션을 모두 해결했습니다. 네 번째 단서를 확인하고 최종 암호를 입력하세요." : `미션 ${count}/3 완료 · 남은 미션을 모두 해결해야 최종 암호를 입력할 수 있습니다.`;
+  if (button) { button.disabled = !done; button.textContent = done ? "최종 암호 입력하기" : `미션 완료 후 활성화 (${count}/3)`; }
+  const finalTab = document.getElementById("tabFinal");
+  if (finalTab) finalTab.disabled = !done;
+}
+
 function renderPlayer() {
   const t = state.teams[state.team];
   const playerStage = Math.min(3, Math.max(1, Number(t.stage) || 1));
   const m = t.slots[playerStage - 1];
-  document.getElementById("pBadge").textContent = `${state.team}팀 · ${m.type === "qr" ? "QR 단서" : m.type === "chosung" ? "초성 퀴즈" : "목표 숫자"}`;
+  document.getElementById("pBadge").textContent = `${getTeamDisplayName(state.team)} · ${m.type === "qr" ? "QR 단서" : m.type === "chosung" ? "초성 퀴즈" : "목표 숫자"}`;
   document.getElementById("pStageInfo").textContent = `스테이지 ${playerStage} / 3 · ${m.solved ? "완료" : "진행 중"}`;
   document.getElementById("pTitle").textContent = m.title;
   document.getElementById("pFeedback").textContent = m.solved ? "정답 처리된 문제입니다." : "";
-  document.getElementById("btnPrevStage").disabled = playerStage <= 1;
-  document.getElementById("btnNextStage").disabled = playerStage >= 3;
+  renderParticipantProgress(t, playerStage);
+  const opsBox = document.getElementById("pOpsStatus");
+  const ops = t.ops || {};
+  opsBox.classList.toggle("hidden", ops.status === "notStarted" || ops.status === "finished");
+  opsBox.className = `ops-status ${ops.status === "inMission" ? "active" : ops.status === "recreation" ? "recreation" : "waiting"}${ops.status === "notStarted" || ops.status === "finished" ? " hidden" : ""}`;
+  opsBox.textContent = getOpsDescription(state.team);
+  const canPlayMission = ops.status === "inMission";
+  document.getElementById("pAnswerControls").classList.toggle("hidden", !canPlayMission);
+  document.getElementById("pAnswerInput").disabled = !canPlayMission;
+  document.getElementById("pSubmitAnswerBtn").disabled = !canPlayMission;
+  if (!canPlayMission) {
+    document.getElementById("pTitle").textContent = ops.status === "finished" ? "본 게임 미션 완료" : "미션 장소 배정 대기 중";
+    document.getElementById("pDesc").textContent = ops.status === "finished" ? "진행요원의 안내에 따라 최종 암호 단계로 이동하세요." : "현재는 대기 또는 레크리에이션 시간입니다. 진행요원이 장소 입장을 안내하면 미션을 시작하세요.";
+    ["pQrArea", "pChosungArea", "pNumArea"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    return;
+  }
+  const reveal = t.publicReveal || {};
+  if (m.type === "chosung" && reveal.stage === playerStage && reveal.chosungHint && m.chosungHint) {
+    document.getElementById("pChosungHint").textContent = `힌트: ${m.chosungHint}`;
+    document.getElementById("pChosungHint").classList.remove("hidden");
+  }
 
   document.getElementById("pQrArea").classList.toggle("hidden", m.type !== "qr");
   document.getElementById("pChosungArea").classList.toggle("hidden", m.type !== "chosung");
   document.getElementById("pNumArea").classList.toggle("hidden", m.type !== "number");
 
   if (m.type === "qr") {
-    document.getElementById("pDesc").textContent = "방 안의 QR코드 1, 2, 3을 스캔해 단서를 확인하세요.";
+    document.getElementById("pDesc").textContent = "현장 QR코드 1, 2, 3 중 필요한 단서를 스캔하세요. 팀별 기본 스캔 기회는 QR 종류와 관계없이 총 2회입니다.";
     document.getElementById("pAnswerLabel").textContent = "정답 단어 입력";
-    const qrNum = Number(m.scannedQr);
-    if (![1, 2, 3].includes(qrNum)) {
-      document.getElementById("pQrClue").innerHTML = "아직 스캔된 QR코드가 없습니다. 방 안의 <b>QR코드 1, 2, 3</b>을 스캔해 주세요.";
+    const qrLimit = getQrScanLimit(t);
+    const qrUsed = Math.max(0, Math.floor(Number(t.qrScansUsed) || 0));
+    document.getElementById("pQrScanStatus").textContent = `QR 스캔 사용: ${qrUsed}/${qrLimit}회${Number(t.qrExtraScans) > 0 ? ` (추가 기회 ${t.qrExtraScans}회 포함)` : ""}`;
+    const clueBox = document.getElementById("pQrClue");
+    clueBox.replaceChildren();
+    if (qrScanNotice && qrScanNoticeTeam === state.team) {
+      const notice = document.createElement("div");
+      notice.className = "muted";
+      notice.style.cssText = "color:var(--warn); margin-bottom:8px; font-weight:700;";
+      notice.textContent = qrScanNotice;
+      clueBox.appendChild(notice);
+    }
+    const scanned = [...new Set([...(m.scannedQrs || []), ...(Number(m.scannedQr) ? [Number(m.scannedQr)] : [])])].filter(n => [1, 2, 3].includes(n)).sort();
+    if (!scanned.length) {
+      clueBox.textContent = "아직 스캔된 QR코드가 없습니다. 방 안의 QR코드 1, 2, 3을 스캔해 주세요.";
     } else {
-      const txt = qrNum === 1 ? m.qr1 : qrNum === 2 ? m.qr2 : m.qr3;
-      document.getElementById("pQrClue").innerHTML = `<span class="badge">QR코드 ${qrNum} 단서</span><div style="margin-top:8px;">${txt || "(단서 미입력)"}</div>`;
+      scanned.forEach(qrNum => {
+        const item = document.createElement("div");
+        item.style.cssText = "padding:8px 0; border-bottom:1px solid #334155;";
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = `QR코드 ${qrNum} 단서`;
+        const clue = document.createElement("div");
+        clue.style.marginTop = "8px";
+        const txt = qrNum === 1 ? m.qr1 : qrNum === 2 ? m.qr2 : m.qr3;
+        clue.textContent = txt || "(단서 미입력)";
+        item.append(badge, clue);
+        clueBox.appendChild(item);
+      });
     }
   } else if (m.type === "chosung") {
     document.getElementById("pDesc").textContent = "제시된 초성을 보고 단어를 입력하세요.";
     document.getElementById("pAnswerLabel").textContent = "정답 단어 입력";
     document.getElementById("pChosungDisplay").textContent = m.chosung;
     const hintEl = document.getElementById("pChosungHint");
-    hintEl.textContent = "";
-    hintEl.classList.add("hidden");
+    if (!(t.publicReveal?.stage === playerStage && t.publicReveal?.chosungHint && m.chosungHint)) {
+      hintEl.textContent = "";
+      hintEl.classList.add("hidden");
+    }
   } else {
     const d = DIFF_MAP[m.numDiff] || DIFF_MAP.mid;
     document.getElementById("pDesc").textContent = `방 안에 배치된 숫자 카드 ${d.count}개를 조합해 목표 숫자 [${m.numTarget}]을 만드세요.`;
@@ -716,7 +1701,8 @@ function submitPlayerAnswer() {
     const ans = (m.type === "qr" ? m.qrAnswer : m.chosungAnswer || "").replace(/\s+/g, "").toLowerCase();
     if (raw.replace(/\s+/g, "").toLowerCase() === ans) {
       m.solved = true;
-      t.running = false;
+      m.solvedAnswer = m.type === "qr" ? m.qrAnswer : m.chosungAnswer;
+      stopTeamTimer(t);
       document.getElementById("pAnswerInput").value = "";
       fb.style.color = "var(--ok)";
       fb.textContent = "정답입니다!";
@@ -742,10 +1728,11 @@ function submitPlayerAnswer() {
     return;
   }
   try {
-    const val = Function(`"use strict"; return (${raw});`)();
+    const val = evaluateArithmeticExpression(raw);
     if (Number.isFinite(val) && Math.abs(val - Number(m.numTarget)) < 1e-9) {
       m.solved = true;
-      t.running = false;
+      m.solvedAnswer = `${raw} = ${m.numTarget}`;
+      stopTeamTimer(t);
       document.getElementById("pAnswerInput").value = "";
       fb.style.color = "var(--ok)";
       fb.textContent = `정답입니다! (${raw} = ${m.numTarget})`;
@@ -762,25 +1749,60 @@ function submitPlayerAnswer() {
 }
 
 function stepStage(tid, delta) {
+  if (!requireStaffSession("문제 단계 변경")) return;
   const t = state.teams[tid];
-  const cur = Math.min(3, Math.max(1, Number(t.stage) || 1));
-  const next = Math.min(3, Math.max(1, cur + delta));
+  if (!t) return;
+  const cur = Math.min(4, Math.max(1, Number(t.stage) || 1));
+  const next = Math.min(4, Math.max(1, cur + delta));
   if (next === cur) return;
+  if (delta > 0 && cur <= 3) {
+    const currentMission = t.slots[cur - 1];
+    if (!currentMission?.solved) return blockUnsolvedAdvance(tid, "단계 변경 버튼");
+    if (t.ops?.status === "inMission") return confirmTeamMove(tid);
+    if (!window.confirm(`정답 확인된 ${cur}단계를 종료하고 ${next <= 3 ? `미션 ${next}` : "최종 4자리 암호 단계"}(으)로 이동하시겠습니까?`)) return;
+  } else if (delta < 0) {
+    if (t.ops?.status === "inMission") return alert("미션 장소에 배정된 상태에서는 이전 단계로 되돌릴 수 없습니다. 먼저 진행요원 이동 절차를 완료해 주세요.");
+    if (!window.confirm(`현재 ${cur}단계에서 ${next}단계로 되돌리시겠습니까?`)) return;
+  }
+  stopTeamTimer(t);
   t.stage = next;
   t.stageSec = 0;
+  t.publicReveal = { stage: next, chosungHint: false, finalClue: false, finalExtra: false };
+  if (delta > 0 && next <= 3 && t.ops?.status !== "notStarted") {
+    t.ops = { ...(t.ops || {}), status: "waiting", room: null, queueAt: Date.now() };
+    startTeamRecreation(t);
+    dispatchWaitingTeams();
+  }
+  recordOperationLog(tid, delta > 0 ? "단계 수동 진행" : "이전 단계 복귀", `${cur}단계 → ${next}단계`);
   recordLocalOverride(tid, ov => { ov.stage = next; });
-  document.getElementById("pAnswerInput").value = "";
   persistState(true);
   rerenderVisibleViews();
 }
 
 function stepAgentStage(tid, delta) {
+  if (!requireStaffSession("진행요원 문제 단계 변경")) return;
   const t = state.teams[tid];
+  if (!t) return;
   const cur = Math.min(4, Math.max(1, Number(t.stage) || 1));
   const next = Math.min(4, Math.max(1, cur + delta));
   if (next === cur) return;
+  if (delta > 0 && cur <= 3) {
+    if (!t.slots[cur - 1]?.solved) return blockUnsolvedAdvance(tid, "진행요원 단계 변경");
+    if (t.ops?.status === "inMission") return confirmTeamMove(tid);
+  }
+  if (delta < 0 && t.ops?.status === "inMission") return alert("미션 장소에 배정된 상태에서는 이전 단계로 되돌릴 수 없습니다.");
+  if (delta > 0 && !window.confirm(`다음 단계(${next <= 3 ? `미션 ${next}` : "최종 4자리 암호"})로 이동하시겠습니까?\n참가자 화면도 함께 전환됩니다.\n\n취소하면 현재 단계가 유지됩니다.`)) return;
+  if (delta < 0 && !window.confirm(`현재 ${cur}단계에서 ${next}단계로 되돌리시겠습니까?`)) return;
+  stopTeamTimer(t);
   t.stage = next;
   t.stageSec = 0;
+  t.publicReveal = { stage: next, chosungHint: false, finalClue: false, finalExtra: false };
+  if (next <= 3 && delta > 0 && t.ops?.status !== "notStarted") {
+    t.ops = { ...(t.ops || {}), status: "waiting", room: null, queueAt: Date.now() };
+    startTeamRecreation(t);
+    dispatchWaitingTeams();
+  }
+  recordOperationLog(tid, delta > 0 ? "진행요원 단계 진행" : "진행요원 이전 단계 복귀", `${cur}단계 → ${next}단계`);
   recordLocalOverride(tid, ov => { ov.stage = next; });
   persistState(true);
   rerenderVisibleViews();
@@ -789,15 +1811,35 @@ function stepAgentStage(tid, delta) {
 function renderFinalAndEnding() {
   const t = state.teams[state.team];
   const sol = computeFourDigitCode(state.team);
-  document.getElementById("fTeamBadge").textContent = `${state.team}팀 · FINAL CODE`;
+  document.getElementById("fTeamBadge").textContent = `${getTeamDisplayName(state.team)} · FINAL CODE`;
   document.getElementById("fFeedback").textContent = "";
 
-  const done = Boolean(t.solvedFinal);
+  const answerList = document.getElementById("finalSolvedAnswersList");
+  answerList.replaceChildren();
+  const solvedMissions = (t.slots || []).map((m, idx) => ({ m, idx })).filter(x => x.m?.solved);
+  if (!solvedMissions.length) {
+    answerList.textContent = "아직 정답 처리된 미션이 없습니다.";
+  } else {
+    solvedMissions.forEach(({m, idx}) => {
+      const row = document.createElement("div");
+      row.style.cssText = "padding:7px 0; border-top:1px solid rgba(148,163,184,.22);";
+      const label = document.createElement("b");
+      const typeName = m.type === "qr" ? "QR 단서 미션" : m.type === "chosung" ? "초성 미션" : "숫자 미션";
+      label.textContent = `미션 ${idx + 1} · ${typeName}: `;
+      const answer = document.createElement("span");
+      const fallback = m.type === "qr" ? m.qrAnswer : m.type === "chosung" ? m.chosungAnswer : m.numFormula;
+      answer.textContent = m.solvedAnswer || fallback || "정답 확인 완료";
+      row.append(label, answer);
+      answerList.appendChild(row);
+    });
+  }
+
+  const done = Boolean(t.solvedFinal || previewEndingOnly);
   document.getElementById("finalPuzzleCard").classList.toggle("hidden", done);
   document.getElementById("endingCard").classList.toggle("hidden", !done);
 
   if (done) {
-    document.getElementById("endingTitle").textContent = `${state.team}팀 최종 탈출 성공!`;
+    document.getElementById("endingTitle").textContent = previewEndingOnly && !t.solvedFinal ? `${getTeamDisplayName(state.team)} 엔딩 미리보기` : `${getTeamDisplayName(state.team)} 최종 탈출 성공!`;
     document.getElementById("endingDesc").textContent = `최종 4자리 비밀번호(${sol.code}) 잠금 해제 완료`;
     const img = document.getElementById("endingImage");
     const noImg = document.getElementById("endingNoImgNotice");
@@ -819,6 +1861,11 @@ function moveCodeFocus(idx) {
 }
 
 function checkFinalCode() {
+  const currentTeam = state.teams[state.team];
+  if (!areAllMissionsSolved(currentTeam)) {
+    document.getElementById("fFeedback").textContent = `세 가지 미션을 모두 해결해야 합니다. 현재 ${getSolvedMissionCount(currentTeam)}/3개 완료입니다.`;
+    return;
+  }
   const entered = [1, 2, 3, 4].map(i => document.getElementById(`code${i}`).value.trim()).join("");
   const sol = computeFourDigitCode(state.team);
   const fb = document.getElementById("fFeedback");
@@ -829,7 +1876,7 @@ function checkFinalCode() {
   }
   if (entered === sol.code) {
     state.teams[state.team].solvedFinal = true;
-    state.teams[state.team].running = false;
+    stopTeamTimer(state.teams[state.team]);
     persistState(true);
     renderFinalAndEnding();
     renderMaster();
@@ -840,6 +1887,7 @@ function checkFinalCode() {
 }
 
 function resetTeamEnding() {
+  if (!requireStaffSession("엔딩 상태 초기화")) return;
   state.teams[state.team].solvedFinal = false;
   [1, 2, 3, 4].forEach(i => { document.getElementById(`code${i}`).value = ""; });
   persistState(true);
@@ -852,25 +1900,49 @@ function renderAgent() {
   const t = state.teams[tid];
   const stg = Math.min(4, Math.max(1, Number(t.stage) || 1));
 
-  document.getElementById("aBadge").textContent = stg <= 3 ? `${tid}팀 · 스테이지 ${stg} / 3` : `${tid}팀 · 4번째 단서 단계`;
-  document.getElementById("aTimeSummary").textContent = `현 스테이지 ${fmtTime(t.stageSec)} · 누적 ${fmtTime(t.totalSec)}`;
+  document.getElementById("aBadge").textContent = stg <= 3 ? `${getTeamDisplayName(tid)} · 스테이지 ${stg} / 3` : `${getTeamDisplayName(tid)} · 4번째 단서 단계`;
+  document.getElementById("aTimeSummary").textContent = `현 스테이지 ${fmtTime(getTeamTimerSeconds(t, "stageSec"))} · 누적 ${fmtTime(getTeamTimerSeconds(t, "totalSec"))}`;
   document.getElementById("aBtnTimer").textContent = t.running ? "일시정지" : "타이머 시작";
   document.getElementById("aBtnTimer").className = `btn ${t.running ? "warn" : "ok"}`;
   document.getElementById("aBtnPrev").disabled = stg <= 1;
   document.getElementById("aBtnNext").disabled = stg >= 4;
+  const ops = t.ops || {};
+  const opsSummary = document.getElementById("aOpsSummary");
+  if (opsSummary) {
+    const roomText = ops.status === "inMission" ? `현재 장소: ${ROOM_LABELS[ops.room] || "미지정"}` : `다음 장소: ${ROOM_LABELS[missionRoomForTeam(tid)] || (stg >= 4 ? "없음" : "미정")}`;
+    const recreationText = ops.recreationActive ? `레크레이션 측정 중 ${fmtTime(getRecreationSeconds(t))}` : `레크레이션 누적 ${fmtTime(getRecreationSeconds(t))}`;
+    const missionText = stg <= 3 ? `미션 ${stg}/3 · ${t.slots[stg - 1]?.solved ? "정답 확인 완료" : "정답 미확인"}` : `최종 암호 · ${t.solvedFinal ? "탈출 성공" : "진행 중"}`;
+    opsSummary.textContent = `${getOpsDescription(tid)} · ${roomText} · ${missionText} · ${recreationText}`;
+  }
+  const opsPanel = document.getElementById("aOpsPanel");
+  if (opsPanel) opsPanel.className = `ops-status ${ops.status === "inMission" ? "active" : ops.status === "recreation" ? "recreation" : "waiting"}`;
+  const roomStat = document.getElementById("aRoomStat");
+  if (roomStat) roomStat.textContent = ops.status === "inMission" ? (ROOM_LABELS[ops.room] || "장소 미지정") : (ROOM_LABELS[missionRoomForTeam(tid)] || (stg >= 4 ? "최종 암호" : "배정 대기"));
+  const missionStat = document.getElementById("aMissionStat");
+  if (missionStat) missionStat.textContent = `${getSolvedMissionCount(t)} / 3 완료`;
+  const recreationStat = document.getElementById("aRecreationStat");
+  if (recreationStat) recreationStat.textContent = fmtTime(getRecreationSeconds(t));
 
   const box = document.getElementById("aStageContentBox");
+  const show = state.settings || {};
   if (stg <= 3) {
     const m = t.slots[stg - 1];
     let info = "";
     if (m.type === "qr") {
-      info = `<div><b>QR 단서 미션</b> · 정답: <b>${m.qrAnswer || "-"}</b></div><div class="muted" style="margin-top:6px;">QR1: ${m.qr1 || "-"}<br/>QR2: ${m.qr2 || "-"}<br/>QR3: ${m.qr3 || "-"}</div>`;
+      const qrUsed = Math.max(0, Math.floor(Number(t.qrScansUsed) || 0));
+      const qrLimit = getQrScanLimit(t);
+      info = `<div><b>QR 단서 미션</b> · 정답: <b>${m.qrAnswer || "-"}</b></div><div class="muted" style="margin-top:6px;">QR1: ${escapeAttr(m.qr1 || "-")}<br/>QR2: ${escapeAttr(m.qr2 || "-")}<br/>QR3: ${escapeAttr(m.qr3 || "-")}</div><div class="ops-status ${qrUsed >= qrLimit ? "waiting" : "active"}" style="margin-top:10px;"><b>QR 스캔 사용: ${qrUsed}/${qrLimit}회</b><div class="muted" style="margin-top:4px;">기본 2회 · 레크리에이션 완료 후 추가 기회 부여 가능</div><button type="button" class="btn primary" style="margin-top:8px;" onclick="grantCurrentTeamQrScan()">레크리에이션 완료 · QR 추가 스캔 +1회</button></div>`;
     } else if (m.type === "chosung") {
       info = `<div><b>초성 퀴즈</b> · 초성: <b>${m.chosung || "-"}</b> · 정답: <b>${m.chosungAnswer || "-"}</b></div><div style="margin-top:6px; color:var(--accent);"><b>진행요원 힌트:</b> ${m.chosungHint || "(힌트 미입력)"}</div>`;
     } else {
       info = `<div><b>목표 숫자 미션</b> · 목표: <b>${m.numTarget}</b> · 카드: [${(m.numCards || []).join(", ")}] · 조합식: <b>${m.numFormula}</b></div>`;
     }
-    box.innerHTML = info;
+    const reveal = t.publicReveal || { stage: stg };
+    let controls = "";
+    if (m.type === "chosung") {
+      controls = `<div class="presentation-controls" style="margin-top:14px;"><button type="button" class="btn primary" onclick="setPublicReveal('chosungHint', ${!Boolean(reveal.stage === stg && reveal.chosungHint)})">${reveal.stage === stg && reveal.chosungHint ? "초성 힌트 숨기기" : "초성 힌트 공개"}</button></div>`;
+    }
+    box.innerHTML = info + controls;
   } else {
     const sol = computeFourDigitCode(tid);
     if (sol.hintObj.id === "h6") {
@@ -887,10 +1959,44 @@ function renderAgent() {
         <div style="margin-top:6px;">${sol.hintObj.guide}</div>
       `;
     }
+    const reveal = t.publicReveal || { stage: stg };
+    box.innerHTML += `<div class="presentation-controls" style="margin-top:14px;">
+      <button type="button" class="btn primary" onclick="setPublicReveal('finalClue', ${!Boolean(reveal.stage === stg && reveal.finalClue)})">${reveal.stage === stg && reveal.finalClue ? "네 번째 단서 숨기기" : "네 번째 단서 공개"}</button>
+      <button type="button" class="btn" onclick="setPublicReveal('finalExtra', ${!Boolean(reveal.stage === stg && reveal.finalExtra)})">${reveal.stage === stg && reveal.finalExtra ? "추가 힌트 숨기기" : "추가 힌트 공개"}</button>
+    </div>`;
   }
 }
 
+function grantTeamQrScanChance(tid) {
+  if (!requireStaffSession("QR 추가 스캔 기회 지급")) return;
+  const team = state.teams[tid];
+  if (!team || !team.slots?.some(slot => slot?.type === "qr")) return alert("이 팀에는 QR 미션이 설정되어 있지 않습니다.");
+  if (!window.confirm(`${getTeamDisplayName(tid)}에게 레크리에이션 게임 완료 보상으로 QR 스캔 기회 1회를 추가할까요?`)) return;
+  team.qrExtraScans = Math.max(0, Math.floor(Number(team.qrExtraScans) || 0)) + 1;
+  qrScanNoticeTeam = tid;
+  qrScanNotice = `레크리에이션 보상으로 QR 스캔 기회 1회가 추가되었습니다. 현재 ${Math.max(0, Number(team.qrScansUsed) || 0)}/${getQrScanLimit(team)}회 사용`;
+  persistState(true);
+  rerenderVisibleViews();
+  alert(`${getTeamDisplayName(tid)}의 QR 추가 스캔 기회가 1회 늘었습니다. 현재 사용량: ${Math.max(0, Number(team.qrScansUsed) || 0)}/${getQrScanLimit(team)}회`);
+}
+function grantCurrentTeamQrScan() {
+  grantTeamQrScanChance(state.team);
+}
+
+function setPublicReveal(key, value) {
+  if (!requireStaffSession("참가자 공개 단서 변경")) return;
+  const t = state.teams[state.team];
+  const stage = Math.min(4, Math.max(1, Number(t.stage) || 1));
+  const allowed = stage === 2 ? ["chosungHint"] : stage === 4 ? ["finalClue", "finalExtra"] : [];
+  if (!allowed.includes(key)) return;
+  t.publicReveal = { ...(t.publicReveal || {}), stage, [key]: Boolean(value) };
+  persistState(true);
+  renderAgent();
+  renderPresentation();
+}
+
 function regenerateMathOneHint(tid) {
+  if (!requireStaffSession("힌트 설정 변경")) return;
   state.teams[tid].hint4Id = "h6";
   state.teams[tid].mathOneExpr = generateHardMathOneExpr();
   persistState(true);
@@ -900,14 +2006,20 @@ function regenerateMathOneHint(tid) {
 }
 
 function toggleTeamTimer(tid) {
-  state.teams[tid].running = !state.teams[tid].running;
+  if (!requireStaffSession("팀 타이머 조작")) return;
+  const t = state.teams[tid];
+  if (t.ops?.status !== "inMission") return alert("팀이 미션 장소에 입장한 뒤 타이머를 사용할 수 있습니다.");
+  if (t.running) stopTeamTimer(t); else startTeamTimer(t);
   persistState(true);
   renderAgent();
   renderMaster();
 }
 
 function resetTeamTimer(tid) {
+  if (!requireStaffSession("팀 타이머 초기화")) return;
+  if (!state.teams[tid]) return;
   state.teams[tid].running = false;
+  state.teams[tid].timerStartedAt = null;
   state.teams[tid].totalSec = 0;
   state.teams[tid].stageSec = 0;
   persistState(true);
@@ -917,7 +2029,7 @@ function resetTeamTimer(tid) {
 
 function populateHint4Dropdown() {
   const sel = document.getElementById("mHint4Select");
-  sel.innerHTML = FOURTH_HINTS.map(h => `<option value="${h.id}">${h.label}</option>`).join("");
+  sel.innerHTML = FOURTH_HINTS.map(h => `<option value="${h.id}">${h.id === "h1" ? "1번 · 우리 팀 인원 - 1" : h.id === "h3" ? "3번 · 전체 팀 수 × 2" : h.id === "h4" ? "4번 · 지정 인물 나이 자릿수 합" : h.id === "h5" ? "5번 · 기준 날짜 일수 자릿수 합" : h.label}</option>`).join("");
 }
 
 function loadHintSettingsToEditor() {
@@ -925,13 +2037,18 @@ function loadHintSettingsToEditor() {
   const t = state.teams[tid];
   const hid = t.hint4Id || "h1";
   document.getElementById("mHint4Select").value = hid;
-  const hObj = FOURTH_HINTS.find(h => h.id === hid) || FOURTH_HINTS[0];
+  const baseHint = FOURTH_HINTS.find(h => h.id === hid) || FOURTH_HINTS[0];
+  const hObj = computeFourDigitCode(tid).hintObj;
+  const memberInput = document.getElementById("mMemberCount");
+  if (memberInput) memberInput.value = Number(t.memberCount ?? 5);
   const mathExtra = hid === "h6"
     ? `<div style="margin-top:6px;">임의 생성 고난도 수학식: <code>${t.mathOneExpr || generateHardMathOneExpr()}</code></div>` : "";
-  document.getElementById("mHint4Preview").innerHTML = `<div><b>선택된 4번째 힌트:</b> ${hObj.label}</div>${mathExtra}`;
+  document.getElementById("mHint4Preview").innerHTML = `<div><b>선택된 4번째 힌트:</b> ${hObj.label}</div><div class="muted">계산 결과는 최종 암호의 한 자리(0~9)로 반영됩니다.</div>${mathExtra}`;
+  loadCalculationSettingsToEditor();
 }
 
 function onMasterHint4Change() {
+  if (!requireStaffSession("팀별 힌트 설정 변경")) return;
   const tid = Number(document.getElementById("mHintTeamSelect").value);
   const hid = document.getElementById("mHint4Select").value;
   state.teams[tid].hint4Id = hid;
@@ -944,33 +2061,313 @@ function onMasterHint4Change() {
   renderMaster();
 }
 
+
+function saveMemberCount() {
+  if (!requireStaffSession("팀 인원 설정 변경")) return;
+  const tid = Number(document.getElementById("mHintTeamSelect").value);
+  const value = Math.min(30, Math.max(1, Math.floor(Number(document.getElementById("mMemberCount").value) || 1)));
+  state.teams[tid].memberCount = value;
+  persistState(true); loadHintSettingsToEditor(); renderMaster(); renderAgent();
+}
+
+function loadCalculationSettingsToEditor() {
+  const settings = state.settings || {};
+  ["mPersonName","mPersonAge","mPersonBirthDate","mEventDate"].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    const key = ({mPersonName:"personName",mPersonAge:"personAge",mPersonBirthDate:"personBirthDate",mEventDate:"eventDate"})[id];
+    if (document.activeElement !== el) el.value = settings[key] ?? "";
+  });
+  ["mShowPublicTeam","mShowPublicTimer"].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    const key = ({mShowPublicTeam:"showPublicTeam",mShowPublicTimer:"showPublicTimer"})[id];
+    el.checked = settings[key] !== false;
+  });
+  const preview = document.getElementById("mCalculationPreview");
+  if (preview) {
+    const sol = computeFourDigitCode(Number(document.getElementById("mHintTeamSelect")?.value || state.team));
+    preview.textContent = `현재 설정 예시 — 인물: ${settings.personName || "미입력"} · 나이 기준: ${settings.personBirthDate ? "생년월일 기준 자동 계산" : (settings.personAge || 35) + "세 수동 기준"} · 날짜: ${settings.eventDate || "미설정(기존값 유지)"}`;
+  }
+}
+
+function saveCalculationSettings() {
+  if (!requireStaffSession("계산 설정 변경")) return;
+  state.settings = { ...state.settings,
+    personName: document.getElementById("mPersonName").value.trim() || "지정 인물",
+    personAge: Math.min(120, Math.max(0, Number(document.getElementById("mPersonAge").value) || 0)),
+    personBirthDate: document.getElementById("mPersonBirthDate").value,
+    eventDate: document.getElementById("mEventDate").value
+  };
+  persistState(true); loadHintSettingsToEditor(); renderMaster(); renderAgent(); renderPresentation();
+  alert("문제 계산 기준값을 저장했습니다.");
+}
+
+function savePresentationSettings() {
+  if (!requireStaffSession("공개 화면 설정 변경")) return;
+  state.settings = { ...state.settings,
+    showPublicTeam: document.getElementById("mShowPublicTeam").checked,
+    showPublicTimer: document.getElementById("mShowPublicTimer").checked
+  };
+  persistState(true); renderPresentation(); alert("공개 화면 설정을 저장했습니다.");
+}
+
+function renderPresentation() {
+  const tid = state.team, t = state.teams[tid], stg = Math.min(4, Math.max(1, Number(t.stage) || 1));
+  const settings = state.settings || {};
+  const reveal = t.publicReveal || { stage: stg };
+  const activeReveal = Number(reveal.stage) === stg;
+  const badge = document.getElementById("presentationBadge");
+  const title = document.getElementById("presentationTitle");
+  const content = document.getElementById("presentationContent");
+  badge.textContent = settings.showPublicTeam !== false ? `${getTeamDisplayName(tid)} · ${stg <= 3 ? `미션 ${stg}/3` : "최종 미션"}` : "MISSION";
+  if (settings.showPublicTimer) badge.textContent += ` · ${fmtTime(getTeamTimerSeconds(t, "stageSec"))}`;
+  if (stg <= 3) {
+    const m = t.slots[stg - 1];
+    if (m.type === "qr") {
+      title.textContent = "QR 단서를 찾아보세요";
+      content.textContent = "방 안에 있는 QR코드 1, 2, 3 중 필요한 단서를 스캔하세요. 팀별 기본 스캔 기회는 QR 종류와 관계없이 총 2회입니다.";
+    } else if (m.type === "chosung") {
+      title.textContent = "초성을 보고 단어를 맞혀보세요";
+      content.textContent = `제시 초성\n${m.chosung || "-"}`;
+      if (activeReveal && reveal.chosungHint && m.chosungHint) content.textContent += `\n\n힌트\n${m.chosungHint}`;
+    } else {
+      title.textContent = "숫자 조합 미션";
+      const count = Number(m.numCount) || (DIFF_MAP[m.numDiff] || DIFF_MAP.mid).count;
+      content.textContent = `목표 숫자: ${m.numTarget}\n공식에 사용할 숫자 개수: ${count}개\n\n주어진 숫자들을 이용해 목표 숫자를 만들어 보세요.`;
+    }
+  } else {
+    title.textContent = "네 번째 자리 단서를 확인하세요";
+    content.textContent = "앞서 찾은 세 자리와 마지막 단서를 이용해 최종 비밀번호를 완성하세요.";
+    if (activeReveal && reveal.finalClue) {
+      const sol = computeFourDigitCode(tid);
+      const clue = sol.hintObj.id === "h6" ? (t.mathOneExpr || "수학식을 계산하세요.") : sol.hintObj.guide;
+      content.textContent += `\n\n네 번째 자리 단서\n${clue || "진행요원의 안내를 확인하세요."}`;
+    }
+    if (activeReveal && reveal.finalExtra) {
+      content.textContent += "\n\n추가 힌트\n계산 결과가 두 자리 이상이면 일의 자리 숫자를 사용하세요.";
+    }
+  }
+}
+
+let presentationOpenInThisTab = false;
+function openPresentationView() {
+  presentationOpenInThisTab = true;
+  ["playerView","finalView","agentView","masterView"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  document.getElementById("presentationView").classList.remove("hidden");
+  ["tabPlayer","tabFinal","tabAgent","tabMaster"].forEach(id => document.getElementById(id).classList.remove("active"));
+  renderPresentation();
+}
+function closePresentationView() {
+  presentationOpenInThisTab = false;
+  document.getElementById("presentationView").classList.add("hidden");
+  switchMode("agent");
+}
+function togglePresentationFullscreen() {
+  const el = document.getElementById("presentationCanvas");
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+let masterFocusTeamId = 1;
+function getMasterTeamPriority(tid) {
+  const t = state.teams[tid];
+  const status = t?.ops?.status || "notStarted";
+  if (status === "inMission") return 0;
+  if (status === "waiting") return 1;
+  if (status === "recreation") return 2;
+  if (status === "notStarted") return 3;
+  return 4;
+}
+function selectMasterFocusTeam(tid) {
+  masterFocusTeamId = Math.min(state.teamCount, Math.max(1, Number(tid) || 1));
+  const select = document.getElementById("masterFocusTeam");
+  if (select) select.value = String(masterFocusTeamId);
+  renderMasterFocusTeam();
+}
+function renderMasterFocusTeam() {
+  const select = document.getElementById("masterFocusTeam");
+  const content = document.getElementById("masterFocusTeamContent");
+  if (!select || !content || !state?.teams) return;
+  const requested = Number(select.value || masterFocusTeamId) || 1;
+  masterFocusTeamId = Math.min(state.teamCount, Math.max(1, requested));
+  const previous = masterFocusTeamId;
+  const selectedValue = Number(select.value) || previous;
+  select.innerHTML = Array.from({length:state.teamCount}, (_,i) => `<option value="${i+1}">${escapeAttr(getTeamLabel(i+1))}</option>`).join("");
+  select.value = String(Math.min(state.teamCount, Math.max(1, selectedValue)));
+  if (!state.teams[masterFocusTeamId]) { content.textContent = "팀 정보를 찾을 수 없습니다."; return; }
+  const tid = masterFocusTeamId;
+  const t = state.teams[tid];
+  const stage = Math.min(4, Math.max(1, Number(t.stage) || 1));
+  const mission = stage <= 3 ? t.slots[stage-1] : null;
+  const room = t.ops?.status === "inMission" ? (ROOM_LABELS[t.ops.room] || "장소 미지정") : "장소 미배정";
+  const status = OPS_LABELS[t.ops?.status || "notStarted"] || "미시작";
+  const qrSlot = (t.slots || []).find(x => x?.type === "qr");
+  const nextRoom = missionRoomForTeam(tid);
+  const eligible = ["waiting","recreation"].includes(t.ops?.status) && (isEarlyTeam(tid) || state.opsConfig?.followReleased);
+  const occupant = nextRoom ? getRoomOccupant(nextRoom, tid) : null;
+  const queued = nextRoom && t.ops?.preferredRoom === nextRoom;
+  const missionName = !mission ? (t.solvedFinal ? "최종 탈출 성공" : "최종 암호 입력") : mission.type === "qr" ? "QR 미션" : mission.type === "chosung" ? "초성 미션" : "숫자 미션";
+  const solved = mission ? !!mission.solved : !!t.solvedFinal;
+  content.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><div><b style="font-size:1.15rem;">${escapeAttr(getTeamDisplayName(tid))}</b><div class="muted" style="margin-top:3px;">${escapeAttr(status)} · ${stage}/4단계 · ${escapeAttr(t.ops?.status === "inMission" ? room : `다음 장소 ${ROOM_LABELS[nextRoom] || "없음"}`)}</div></div><span class="badge">${t.running ? "타이머 진행 중" : "타이머 정지"}</span></div>
+    <div class="master-focus-grid" style="margin-top:12px;">
+      <div class="box"><span class="muted" style="font-size:.78rem;">현재 미션</span><b style="display:block;margin-top:4px;">${missionName}</b><span class="muted">${solved ? "정답 확인 완료" : "정답 미확인"}</span></div>
+      <div class="box"><span class="muted" style="font-size:.78rem;">미션 누적 시간</span><b style="display:block;font-size:1.2rem;margin-top:4px;">${fmtTime(getTeamTimerSeconds(t,"stageSec"))}</b></div>
+      <div class="box"><span class="muted" style="font-size:.78rem;">레크레이션 시간</span><b style="display:block;font-size:1.2rem;margin-top:4px;">${fmtTime(getRecreationSeconds(t))}</b><span class="muted">${t.ops?.recreationActive ? "측정 중" : "측정 정지"}</span></div>
+      <div class="box"><span class="muted" style="font-size:.78rem;">전체 미션 완료</span><b style="display:block;font-size:1.2rem;margin-top:4px;">${(t.slots||[]).filter(x=>x?.solved).length}/3</b></div>
+      <div class="box"><span class="muted" style="font-size:.78rem;">QR 사용 기회</span><b style="display:block;font-size:1.2rem;margin-top:4px;">${qrSlot ? `${Math.max(0,Number(t.qrScansUsed)||0)}/${getQrScanLimit(t)}회` : "QR 미션 없음"}</b><span class="muted">추가 ${Math.max(0,Number(t.qrExtraScans)||0)}회</span></div>
+      <div class="box"><span class="muted" style="font-size:.78rem;">현재 장소</span><b style="display:block;margin-top:4px;">${escapeAttr(room)}</b><span class="muted">${t.ops?.preferredRoom ? `${ROOM_LABELS[t.ops.preferredRoom] || "장소"} 대기 등록` : "별도 장소 대기 없음"}</span></div>
+    </div>
+    <div class="master-focus-actions">
+      <button type="button" class="btn primary" onclick="selectTeam(${tid});switchMode('agent')">이 팀 진행요원 화면 열기</button>
+      ${t.ops?.status === "notStarted" ? `<button type="button" class="btn ok" onclick="startTeamOperation(${tid})">팀 출발 / 대기 등록</button>` : ""}
+      ${["waiting","recreation"].includes(t.ops?.status) ? `<button type="button" class="btn" onclick="setTeamRecreation(${tid},${!t.ops?.recreationActive})">레크레이션 ${t.ops?.recreationActive ? "종료" : "시작"}</button>` : ""}
+      ${eligible && nextRoom ? `<button type="button" class="btn ${queued ? "warn" : ""}" ${queued ? "disabled" : ""} onclick="requestRoomWaitlist(${tid},'${nextRoom}')">${queued ? `${ROOM_LABELS[nextRoom]} 대기 등록됨` : occupant ? `${ROOM_LABELS[nextRoom]} 대기 등록` : `${ROOM_LABELS[nextRoom]} 우선 배정 요청`}</button>` : ""}
+    </div>
+    <p class="muted" style="margin:10px 0 0;font-size:.82rem;">팀의 미션 순서와 문제 내용은 변경하지 않습니다. 장소 대기는 현재 다음 미션과 연결된 장소에만 등록됩니다.</p>`;
+}
+
+function showMasterSection(index) {
+  const master = document.getElementById("masterView");
+  if (!master) return;
+  const selected = Math.max(0, Math.min(7, Number(index) || 0));
+  master.querySelectorAll(':scope > details[data-master-section]').forEach((panel) => {
+    const active = Number(panel.dataset.masterSection) === selected;
+    panel.classList.toggle("hidden", !active);
+    if (active) panel.open = true;
+  });
+  master.querySelectorAll('[data-master-nav]').forEach((button) => {
+    const active = Number(button.dataset.masterNav) === selected;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+}
+
 function renderMaster() {
+  const statuses = { inMission:0, waiting:0, recreation:0, notStarted:0, finished:0 };
+  for (let tid=1; tid<=state.teamCount; tid++) { const key=state.teams[tid]?.ops?.status || "notStarted"; statuses[key]=(statuses[key]||0)+1; }
+  const prioritySummary = document.getElementById("masterPrioritySummary");
+  if (prioritySummary) prioritySummary.innerHTML = [
+    ["미션 진행 중",statuses.inMission,"현재 장소에서 미션 수행"],
+    ["대기 중",statuses.waiting,"장소 배정 대기"],
+    ["레크레이션",statuses.recreation,"대기 중 활동"],
+    ["미시작 / 종료",statuses.notStarted+statuses.finished,`미시작 ${statuses.notStarted} · 종료 ${statuses.finished}`],
+    ["최종 탈출 성공",Object.values(state.teams).filter(t=>t && t.solvedFinal).length,`전체 ${state.teamCount}팀 중 성공 팀`]
+  ].map(([label,count,desc])=>`<div class="master-priority-tile"><span class="muted" style="font-size:.8rem;">${label}</span><strong>${count}팀</strong><span class="muted" style="font-size:.72rem;">${desc}</span></div>`).join("");
+  const finalProgress = document.getElementById("mFinalProgressStatus");
+  if (finalProgress) {
+    const cleared = Array.from({length:state.teamCount},(_,i)=>i+1).filter(tid=>state.teams[tid]?.solvedFinal);
+    finalProgress.textContent = cleared.length ? `최종 탈출 성공 ${cleared.length}/${state.teamCount}팀 · ${cleared.map(tid=>getTeamDisplayName(tid)).join(", ")}` : `아직 최종 탈출에 성공한 팀이 없습니다. (0/${state.teamCount}팀)`;
+  }
+  const focusSelect = document.getElementById("masterFocusTeam");
+  if (focusSelect && focusSelect.options.length !== state.teamCount) {
+    const keep = Math.min(state.teamCount, Math.max(1, Number(focusSelect.value || masterFocusTeamId) || 1));
+    focusSelect.innerHTML = Array.from({length:state.teamCount},(_,i)=>`<option value="${i+1}">${escapeAttr(getTeamLabel(i+1))}</option>`).join("");
+    masterFocusTeamId=keep; focusSelect.value=String(keep);
+  }
+  renderMasterFocusTeam();
   const wrap = document.getElementById("masterTeamCards");
   wrap.innerHTML = "";
-  [1, 2, 3].forEach(tid => {
+  for (let tid = 1; tid <= state.teamCount; tid++) {
     const t = state.teams[tid];
     const stg = Math.min(4, Math.max(1, Number(t.stage) || 1));
     const m = t.slots[Math.min(2, stg - 1)];
     const sol = computeFourDigitCode(tid);
-    const min = Math.floor(t.stageSec / 60);
+    const liveStageSec = getTeamTimerSeconds(t, "stageSec");
+    const liveTotalSec = getTeamTimerSeconds(t, "totalSec");
+    const min = Math.floor(liveStageSec / 60);
     const cls = min >= 8 ? "t8" : min >= 5 ? "t5" : "muted";
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
       <div style="display:flex; justify-content:space-between;">
-        <span class="badge">${tid}팀 · ${stg}/4단계</span>
-        <span class="muted">${t.running ? "▶ 진행" : "⏸ 정지"} · ${fmtTime(t.totalSec)}</span>
+        <span class="badge">${getTeamLabel(tid)} · ${stg}/4단계</span>
+        <span class="muted">${t.running ? "▶ 진행" : "⏸ 정지"} · ${fmtTime(liveTotalSec)}</span>
       </div>
-      <div style="margin-top:8px;">스테이지 경과: <span class="${cls}">${fmtTime(t.stageSec)}</span></div>
-      <div class="muted" style="margin-top:4px;">현 문제: ${m.type === "qr" ? `QR(${m.qrAnswer})` : m.type === "chosung" ? `초성(${m.chosungAnswer})` : `숫자(${m.numTarget})`}</div>
+      <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; margin-top:10px;">
+        <label class="muted" style="font-size:0.82rem;">팀 이름<input type="text" maxlength="24" value="${escapeAttr(t.teamName || "")}" placeholder="예: 무지개팀" onchange="updateTeamIdentity(${tid}, 'name', this.value)" style="display:block; width:100%; margin-top:4px;"></label>
+        <label style="display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:0.88rem;"><input type="checkbox" ${isEarlyTeam(tid) ? "checked" : ""} onchange="updateTeamIdentity(${tid}, 'early', this.checked)"> 선발대</label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;">
+        <div class="box"><span class="muted" style="font-size:.78rem;">현재 미션 시간</span><div class="${cls}" style="font-size:1.15rem;font-weight:800;">${fmtTime(liveStageSec)}</div></div>
+        <div class="box"><span class="muted" style="font-size:.78rem;">레크레이션 시간</span><div style="font-size:1.15rem;font-weight:800;">${fmtTime(getRecreationSeconds(t))}</div><div class="muted" style="font-size:.72rem;">${t.ops?.recreationActive ? "측정 중" : "측정 정지"}</div></div>
+      </div>
+      <div class="muted" style="margin-top:8px;">현재 문제: ${m.type === "qr" ? `QR(${escapeAttr(m.qrAnswer)})` : m.type === "chosung" ? `초성(${escapeAttr(m.chosungAnswer)})` : `숫자(${escapeAttr(m.numTarget)})`}</div>
+      <div style="margin-top:5px;font-weight:700;color:${stg <= 3 ? (t.slots[stg - 1]?.solved ? "var(--ok)" : "var(--warn)") : (t.solvedFinal ? "var(--ok)" : "var(--muted)")};">${stg <= 3 ? (t.slots[stg - 1]?.solved ? `미션 ${stg} 정답 확인 완료` : `미션 ${stg} 진행 중 · 정답 미확인`) : (t.solvedFinal ? "최종 탈출 성공" : "최종 암호 입력 대기")}</div>
+      <div class="muted" style="margin-top:4px;font-size:.8rem;">전체 미션 완료: ${(t.slots || []).filter(x => x?.solved).length}/3 · 최종 탈출 ${t.solvedFinal ? "완료" : "미완료"}</div>
+      ${(() => { const qrSlot = t.slots.find(x => x?.type === "qr"); return qrSlot ? `<div class="muted" style="margin-top:5px;">QR 사용: ${Math.max(0, Number(t.qrScansUsed) || 0)}/${getQrScanLimit(t)}회 · 추가 기회 ${Math.max(0, Number(t.qrExtraScans) || 0)}회</div>` : ""; })()}
+      <div class="muted" style="margin-top:5px;">현재 위치: ${t.ops?.status === "inMission" ? (ROOM_LABELS[t.ops.room] || "장소 미지정") : t.ops?.status === "finished" ? "미션 종료" : `대기 · 다음 ${ROOM_LABELS[missionRoomForTeam(tid)] || "미션 없음"}`}</div>
       <div style="margin-top:6px; color:var(--accent); font-weight:700;">4자리 정답: ${sol.code} (${sol.d1}-${sol.d2}-${sol.d3}-${sol.d4})</div>
       <div class="muted" style="font-size:0.8rem;">4번째: ${sol.hintObj.label}</div>
+      <div class="ops-status ${t.ops?.status === "inMission" ? "active" : t.ops?.status === "recreation" ? "recreation" : "waiting"}" style="margin-top:10px;">
+        <b>운영: ${OPS_LABELS[t.ops?.status || "notStarted"]}</b>
+        <div class="muted" style="margin-top:4px;">${getOpsDescription(tid)}</div>
+        <div class="muted" style="margin-top:4px;">레크레이션 시간: ${fmtTime(getRecreationSeconds(t))}${t.ops?.recreationActive ? " · 측정 중" : ""}</div>
+        <div class="ops-actions">
+          <button type="button" class="btn ok" onclick="startTeamOperation(${tid})">${isEarlyTeam(tid) ? "선발대 출발" : "후발대 대기 등록"}</button>
+          <button type="button" class="btn" onclick="selectTeam(${tid}); switchMode('agent')">진행요원 화면</button>
+        </div>
+        ${(() => {
+          const eligible = ["waiting", "recreation"].includes(t.ops?.status) && (isEarlyTeam(tid) || state.opsConfig?.followReleased);
+          const expected = missionRoomForTeam(tid);
+          const occupant = expected ? getRoomOccupant(expected, tid) : null;
+          const queued = expected && t.ops?.preferredRoom === expected;
+          return eligible && expected ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;"><span class="muted" style="font-size:.82rem;">장소 지정:</span><button type="button" class="btn ${queued ? "warn" : occupant ? "" : "primary"}" ${queued ? "disabled" : ""} onclick="requestRoomWaitlist(${tid}, '${expected}')">${queued ? `${ROOM_LABELS[expected]} 대기 등록됨` : occupant ? `${ROOM_LABELS[expected]} 대기 등록` : `${ROOM_LABELS[expected]} 우선 배정`}</button><span class="muted" style="font-size:.78rem;">현재 문제와 연결된 장소에 우선 대기</span></div>` : "";
+        })()}
+      </div>
     `;
     wrap.appendChild(card);
-  });
+  }
+  const manualModeBtn = document.getElementById("manualDispatchModeBtn");
+  if (manualModeBtn) {
+    const active = !!state.opsConfig?.manualDispatchMode;
+    manualModeBtn.textContent = active ? "수동 배정 모드 끄기 · 자동 배정 재개" : "수동 배정 모드 켜기";
+    manualModeBtn.className = active ? "btn warn" : "btn";
+  }
+  const waveStatus = document.getElementById("masterWaveStatus");
+  if (waveStatus) {
+    waveStatus.className = `ops-status ${state.opsConfig?.followReleased ? "active" : "waiting"}`;
+    const lateCount = Array.from({length: state.teamCount}, (_, i) => i + 1).filter(tid => !isEarlyTeam(tid)).length;
+    waveStatus.textContent = lateCount === 0 ? "후발대 없음 · 전체 팀이 선발대" : state.opsConfig?.followReleased ? `후발대 ${lateCount}팀 투입 허용됨 · 빈 장소에 순차 배정` : `후발대 ${lateCount}팀 대기 중 · 선발대 중 한 팀이 첫 미션을 완료하면 자동 투입`;
+  }
+  const dash = document.getElementById("masterOpsDashboard");
+  const roomStatus = document.getElementById("masterRoomStatus");
+  if (dash) {
+    dash.innerHTML = "";
+    const dashboardOrder = Array.from({length:state.teamCount}, (_,i)=>i+1).sort((a,b)=>getMasterTeamPriority(a)-getMasterTeamPriority(b) || a-b);
+    for (const tid of dashboardOrder) {
+      const t = state.teams[tid];
+      const box = document.createElement("div");
+      box.className = "box";
+      const stage = Math.min(4, Math.max(1, Number(t.stage) || 1));
+      const mission = stage <= 3 ? t.slots[stage - 1] : null;
+      const solvedText = mission ? (mission.solved ? "정답 확인" : "미해결") : (t.solvedFinal ? "탈출 성공" : "최종 암호 대기");
+      const locationText = t.ops?.status === "inMission" ? (ROOM_LABELS[t.ops.room] || "장소 미지정") : `다음 ${ROOM_LABELS[missionRoomForTeam(tid)] || "없음"}`;
+      box.innerHTML = `<b>${getTeamLabel(tid)}</b><div style="margin-top:5px;">${OPS_LABELS[t.ops?.status || "notStarted"]} · ${stage}/4단계</div><div class="muted" style="margin-top:4px;">${getOpsDescription(tid)} · ${locationText}</div><div style="margin-top:4px;font-size:.82rem;">${solvedText} · 미션 ${fmtTime(getTeamTimerSeconds(t, "stageSec"))} · 레크 ${fmtTime(getRecreationSeconds(t))}</div><button type="button" class="btn" style="margin-top:8px;" onclick="selectMasterFocusTeam(${tid})">상세 관리</button>`;
+      dash.appendChild(box);
+    }
+  }
+  if (roomStatus) {
+    roomStatus.innerHTML = "";
+    ["qr", "chosung", "number"].forEach(room => {
+      const occupant = getRoomOccupant(room);
+      const box = document.createElement("div");
+      box.className = "box";
+      box.innerHTML = `<b>${ROOM_LABELS[room]}</b><div style="margin-top:5px; color:${occupant ? "var(--ok)" : "var(--muted)"};">${occupant ? `${occupant}팀 사용 중` : "비어 있음"}</div>`;
+      roomStatus.appendChild(box);
+    });
+  }
+  const logEl = document.getElementById("masterActionLog");
+  if (logEl) {
+    const logs = Object.values(state.operationLogs || {}).sort((a, b) => Number(b?.at || 0) - Number(a?.at || 0)).slice(0, 12);
+    logEl.innerHTML = logs.length ? logs.map(item => {
+      const stamp = item?.at ? new Date(Number(item.at)).toLocaleString("ko-KR", { month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit" }) : "시간 미상";
+      return `<div style="padding:6px 0;border-bottom:1px solid #334155;"><b>${escapeAttr(stamp)} · ${escapeAttr(item.teamName || "팀")}</b> · ${escapeAttr(item.action || "기록")}<div>${escapeAttr(item.detail || "")}</div></div>`;
+    }).join("") : "아직 기록이 없습니다.";
+  }
 }
 
 function handleEndingImageUpload(ev) {
+  if (!requireStaffSession("엔딩 이미지 업로드")) return;
   const file = ev.target.files && ev.target.files[0];
   const st = document.getElementById("mEndingStatus");
   if (!file) return;
@@ -997,6 +2394,7 @@ function handleEndingImageUpload(ev) {
 }
 
 function clearEndingImage() {
+  if (!requireStaffSession("엔딩 이미지 삭제")) return;
   state.endingImageData = "";
   document.getElementById("mEndingFileInput").value = "";
   document.getElementById("mEndingStatus").textContent = "엔딩 사진이 제거되었습니다.";
@@ -1005,9 +2403,9 @@ function clearEndingImage() {
 }
 
 function previewEndingScreen() {
-  state.teams[state.team].solvedFinal = true;
-  persistState(true);
+  previewEndingOnly = true;
   switchMode("final");
+  renderFinalAndEnding();
 }
 
 // 공통 QR에는 QR 번호만 담습니다. 팀 번호는 각 기기에 저장된 팀 선택값을 사용합니다.
@@ -1017,6 +2415,7 @@ function buildQrUrl(num) {
 }
 
 function updateQrCodes() {
+  if (!requireStaffSession("QR 코드 설정 변경")) return;
   state.baseUrl = document.getElementById("mBaseUrlInput").value.trim() || defaultBaseUrl;
   persistState(true);
   [1, 2, 3].forEach(n => {
@@ -1039,6 +2438,7 @@ function populatePresetDropdown(selectedId = "") {
 }
 
 function importExternalProblemTable(ev) {
+  if (!requireStaffSession("문제 데이터 가져오기")) return;
   const file = ev.target.files && ev.target.files[0];
   const st = document.getElementById("mExternalTableStatus");
   if (!file) return;
@@ -1061,7 +2461,7 @@ function importExternalProblemTable(ev) {
           : item.type === "chosung" ? `[초성] ${item.chosung || item.chosungAnswer || "추가"}`
           : `[숫자] ${item.numTarget || 25}`
         );
-        state.problemTable.push({ ...item, id, label });
+        state.problemTable.push({ ...normalizeQrSyllableFields(item), id, label });
         added += 1;
         lastId = id;
       });
@@ -1111,7 +2511,7 @@ function applyPresetToEditor() {
   toggleEditorFields();
   if (p.type === "qr") {
     document.getElementById("mQrAnswer").value = p.qrAnswer || "";
-    document.getElementById("mQrMorphemeCount").value = p.qrMorphemeCount || "";
+    document.getElementById("mQrSyllableCount").value = countKoreanSyllables(p.qrAnswer || "");
     document.getElementById("mQr1").value = p.qr1 || "";
     document.getElementById("mQr2").value = p.qr2 || "";
     document.getElementById("mQr3").value = p.qr3 || "";
@@ -1136,7 +2536,7 @@ function onEditorSelectionChange() {
   toggleEditorFields();
 
   document.getElementById("mQrAnswer").value = m.qrAnswer || "";
-  document.getElementById("mQrMorphemeCount").value = m.qrMorphemeCount || "";
+  document.getElementById("mQrSyllableCount").value = countKoreanSyllables(m.qrAnswer || "");
   document.getElementById("mQr1").value = m.qr1 || "";
   document.getElementById("mQr2").value = m.qr2 || "";
   document.getElementById("mQr3").value = m.qr3 || "";
@@ -1157,6 +2557,7 @@ function onEditorSelectionChange() {
 }
 
 function saveSlotMission() {
+  if (!requireStaffSession("미션 문제 저장")) return;
   const tid = Number(document.getElementById("mTeamSelect").value);
   const slotIdx = Number(document.getElementById("mSlotSelect").value);
   const type = document.getElementById("mTypeSelect").value;
@@ -1167,11 +2568,11 @@ function saveSlotMission() {
     if (!qrAnswer) return alert("정답 단어를 입력하세요.");
     mission = {
       type: "qr", title: "방 안 QR코드 단서 추리", qrAnswer,
-      qrMorphemeCount: Number(document.getElementById("mQrMorphemeCount").value) || qrAnswer.length,
+      qrSyllableCount: countKoreanSyllables(qrAnswer),
       qr1: document.getElementById("mQr1").value.trim(),
       qr2: document.getElementById("mQr2").value.trim(),
       qr3: document.getElementById("mQr3").value.trim(),
-      scannedQr: null, solved: false
+      scannedQr: null, scannedQrs: [], solved: false
     };
   } else if (type === "chosung") {
     const chosung = document.getElementById("mChosung").value.trim();
@@ -1203,11 +2604,75 @@ function saveSlotMission() {
   renderMaster();
 }
 
+function downloadGameBackup() {
+  if (!requireStaffSession("게임 데이터 백업")) return;
+  try {
+    const payload = { app: "busacheong-escape-game", schemaVersion: 1, exportedAt: new Date().toISOString(), state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    a.href = url; a.download = `escape-game-backup-${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    const status = document.getElementById("mBackupStatus");
+    if (status) status.textContent = `백업 파일 저장을 요청했습니다. 저장 시각: ${new Date().toLocaleString("ko-KR")}`;
+  } catch (err) {
+    const status = document.getElementById("mBackupStatus");
+    if (status) status.textContent = `백업 파일 생성 실패: ${err.message || err}`;
+  }
+}
+
+function restoreGameBackup(event) {
+  if (!requireStaffSession("게임 데이터 복구")) { event.target.value = ""; return; }
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const status = document.getElementById("mRestoreStatus");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(String(reader.result || ""));
+      if (payload?.app !== "busacheong-escape-game" || payload?.schemaVersion !== 1 || !payload?.state || typeof payload.state !== "object" || !payload.state.teams || typeof payload.state.teams !== "object") {
+        throw new Error("부사청 방탈출 게임에서 생성한 백업 파일이 아닙니다.");
+      }
+      const teamIds = Object.keys(payload.state.teams);
+      if (!teamIds.length || !teamIds.every(k => /^\d+$/.test(k) && Number(k) >= 1 && Number(k) <= 20)) {
+        throw new Error("팀 데이터 형식이 올바르지 않습니다.");
+      }
+      const restored = normalizeState(payload.state);
+      if (!confirm(`백업 시각: ${payload.exportedAt || "정보 없음"}\n팀 수: ${restored.teamCount}팀\n\n현재 게임 데이터를 이 백업 내용으로 교체할까요?\n복구 전 현재 상태를 먼저 백업했는지 확인하세요.`)) return;
+      state = restored;
+      localOverrides = { teams: {} };
+      previewEndingOnly = false;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      if (deviceTeamChosen && state.team <= state.teamCount) {
+        try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
+      }
+      renderTeamSelectors();
+      persistState(true);
+      populatePresetDropdown();
+      selectTeam(Math.min(state.teamCount, Math.max(1, state.team)));
+      renderMaster();
+      const msg = `복구 완료 · ${state.teamCount}팀 데이터 적용`;
+      if (status) status.textContent = msg;
+      alert(msg);
+    } catch (err) {
+      if (status) status.textContent = `복구 실패: ${err.message || err}`;
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.onerror = () => { if (status) status.textContent = "파일을 읽지 못했습니다."; event.target.value = ""; };
+  reader.readAsText(file, "utf-8");
+}
+
 function resetAllGameData() {
+  if (!requireStaffSession("전체 게임 초기화")) return;
   if (!confirm("모든 팀 데이터와 설정을 초기화할까요?")) return;
   localOverrides = { teams: {} };
   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
   state = createInitialState();
+  renderTeamSelectors();
   persistState(true);
   populatePresetDropdown();
   selectTeam(1);
@@ -1216,17 +2681,140 @@ function resetAllGameData() {
   renderMaster();
 }
 
-function selectTeam(tid) {
-  state.team = Number(tid);
-  try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
-  document.querySelectorAll("#teamSelector .btn").forEach((b, i) => b.classList.toggle("active", i + 1 === tid));
+function renderJoinTeamOptions() {
+  const grid = document.getElementById("joinTeamGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  for (let tid = 1; tid <= state.teamCount; tid++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn primary join-team-btn";
+    button.textContent = getTeamDisplayName(tid);
+    button.onclick = () => chooseParticipantTeam(tid);
+    grid.appendChild(button);
+  }
+}
+
+function showTeamJoinGate() {
+  const gate = document.getElementById("teamJoinGate");
+  if (!gate) return;
+  renderJoinTeamOptions();
+  gate.classList.remove("hidden");
+}
+
+function hideTeamJoinGate() {
+  document.getElementById("teamJoinGate")?.classList.add("hidden");
+}
+
+function applyDeferredQrAfterSync() {
+  if (!deviceTeamChosen || ![1, 2, 3].includes(pendingQrNum)) return;
+  const applied = applyPendingQrScan();
+  if (applied) {
+    persistState(true);
+    renderPlayer();
+    renderAgent();
+  }
+}
+
+function chooseParticipantTeam(tid) {
+  tid = Number(tid);
+  if (!Number.isInteger(tid) || tid < 1 || tid > state.teamCount) return;
+  deviceTeamChosen = true;
+  selectTeam(tid, true);
+  hideTeamJoinGate();
+  if (firebaseReady) applyDeferredQrAfterSync();
+}
+
+function enterStaffFromJoinGate() {
+  const pin = prompt("진행요원 비밀번호를 입력하세요.");
+  if (pin === null) return;
+  if (pin !== ACCESS_PIN) {
+    alert("비밀번호가 일치하지 않습니다.");
+    return;
+  }
+  unlockedStaffSession = true;
+  hideTeamJoinGate();
+  switchMode("master");
+}
+
+function renderTeamSelectors() {
+  const hintCurrent = document.getElementById("mHintTeamSelect")?.value;
+  const editorCurrent = document.getElementById("mTeamSelect")?.value;
+  const selector = document.getElementById("teamSelector");
+  selector.innerHTML = "";
+  for (let tid = 1; tid <= state.teamCount; tid++) {
+    const button = document.createElement("button");
+    let lockedTeam = 0;
+    try { lockedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)) || 0; } catch (_) {}
+    const isLockedForThisDevice = !unlockedStaffSession && lockedTeam >= 1 && lockedTeam <= 20;
+    button.type = "button";
+    button.className = `btn${tid === state.team ? " active" : ""}`;
+    button.textContent = getTeamDisplayName(tid);
+    button.disabled = isLockedForThisDevice && tid !== lockedTeam;
+    button.title = button.disabled ? `이 기기는 ${getTeamDisplayName(lockedTeam)}으로 고정되어 있습니다.` : "팀 선택";
+    button.onclick = () => selectTeam(tid, true);
+    selector.appendChild(button);
+  }
+  const hintSel = document.getElementById("mHintTeamSelect");
+  const editorSel = document.getElementById("mTeamSelect");
+  if (hintSel) { hintSel.innerHTML = Array.from({length:state.teamCount}, (_,i) => `<option value="${i+1}">${getTeamLabel(i+1)}</option>`).join(""); hintSel.value = String(Math.min(state.teamCount, Math.max(1, Number(hintCurrent) || state.team))); }
+  if (editorSel) { editorSel.innerHTML = Array.from({length:state.teamCount}, (_,i) => `<option value="${i+1}">${getTeamLabel(i+1)}</option>`).join(""); editorSel.value = String(Math.min(state.teamCount, Math.max(1, Number(editorCurrent) || state.team))); }
+  const countInput = document.getElementById("mTeamCount");
+  if (countInput) countInput.value = state.teamCount;
+  populateHint4Dropdown();
+}
+
+function applyTeamCount() {
+  if (!requireStaffSession("팀 수 변경")) return;
+  const input = document.getElementById("mTeamCount");
+  const nextCount = Math.min(20, Math.max(1, Math.floor(Number(input.value) || 1)));
+  for (let tid = 1; tid <= nextCount; tid++) if (!state.teams[tid]) state.teams[tid] = createTeamState(tid);
+  state.teamCount = nextCount;
+  if (state.team > nextCount) state.team = nextCount;
+  renderTeamSelectors();
+  selectTeam(state.team);
+  persistState(true);
+  renderMaster();
+  loadHintSettingsToEditor();
+  onEditorSelectionChange();
+} 
+
+function selectTeam(tid, lockDevice = false) {
+  tid = Math.min(state.teamCount, Math.max(1, Number(tid) || 1));
+  let savedDeviceTeam = 0;
+  try { savedDeviceTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)) || 0; } catch (_) {}
+  if (!unlockedStaffSession && savedDeviceTeam >= 1 && savedDeviceTeam <= 20 && tid !== savedDeviceTeam) {
+    alert(`이 기기는 ${savedDeviceTeam}팀으로 고정되어 있습니다. 팀 변경은 진행요원 화면에서 비밀번호를 입력한 뒤 진행해 주세요.`);
+    return;
+  }
+  if (!state.teams[tid]) state.teams[tid] = createTeamState(tid);
+  state.team = tid;
+  if (lockDevice || unlockedStaffSession) {
+    try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
+    if (lockDevice) deviceTeamChosen = true;
+  }
+  renderTeamSelectors();
   persistState(false);
   renderPlayer();
   renderFinalAndEnding();
   renderAgent();
+  if (presentationOpenInThisTab && !document.getElementById("presentationView").classList.contains("hidden")) renderPresentation();
 }
 
 function switchMode(mode) {
+  if (mode === "final" && !previewEndingOnly && !state.teams[state.team]?.solvedFinal && !areAllMissionsSolved(state.teams[state.team])) {
+    alert(`세 가지 미션을 모두 해결해야 최종 암호 단계로 이동할 수 있습니다. 현재 ${getSolvedMissionCount(state.teams[state.team])}/3개 완료입니다.`);
+    return;
+  }
+  if ((mode === "agent" || mode === "master") && !unlockedStaffSession) {
+    requestProtectedMode(mode);
+    return;
+  }
+  const topbar = document.querySelector(".topbar");
+  if (topbar) topbar.classList.toggle("staff-mode", mode === "agent" || mode === "master");
+  if (mode !== "final") previewEndingOnly = false;
+  presentationOpenInThisTab = false;
+  document.getElementById("presentationView").classList.add("hidden");
   ["playerView", "finalView", "agentView", "masterView"].forEach(id => {
     document.getElementById(id).classList.add("hidden");
   });
@@ -1242,12 +2830,15 @@ function switchMode(mode) {
     document.getElementById("tabMaster").classList.add("active");
     document.getElementById("mBaseUrlInput").value = state.baseUrl || defaultBaseUrl;
     updateQrCodes();
+    renderTeamSelectors();
     document.getElementById("mHintTeamSelect").value = String(state.team);
     loadHintSettingsToEditor();
-    document.getElementById("mTeamSelect").innerHTML = [1, 2, 3].map(n => `<option value="${n}">${n}팀</option>`).join("");
     document.getElementById("mTeamSelect").value = String(state.team);
     onEditorSelectionChange();
+    const activeMasterNav = document.querySelector('#masterView [data-master-nav].active');
+    showMasterSection(activeMasterNav ? Number(activeMasterNav.dataset.masterNav) : 0);
     renderMaster();
+    loadCalculationSettingsToEditor();
   }
 }
 
@@ -1266,9 +2857,28 @@ function requestProtectedMode(targetMode) {
   }
 }
 
+window.downloadGameBackup = downloadGameBackup;
+window.restoreGameBackup = restoreGameBackup;
+window.showMasterSection = showMasterSection;
+window.countKoreanSyllables = countKoreanSyllables;
 window.switchMode = switchMode;
+window.chooseParticipantTeam = chooseParticipantTeam;
+window.enterStaffFromJoinGate = enterStaffFromJoinGate;
 window.requestProtectedMode = requestProtectedMode;
 window.selectTeam = selectTeam;
+window.applyTeamCount = applyTeamCount;
+window.startTeamOperation = startTeamOperation;
+window.renderMasterFocusTeam = renderMasterFocusTeam;
+window.selectMasterFocusTeam = selectMasterFocusTeam;
+window.toggleManualDispatchMode = toggleManualDispatchMode;
+window.manuallyDispatchTeam = manuallyDispatchTeam;
+window.requestRoomWaitlist = requestRoomWaitlist;
+window.updateTeamIdentity = updateTeamIdentity;
+window.setTeamRecreation = setTeamRecreation;
+window.setCurrentTeamRecreation = active => setTeamRecreation(state.team, active);
+window.grantCurrentTeamQrScan = grantCurrentTeamQrScan;
+window.grantTeamQrScanChance = grantTeamQrScanChance;
+window.confirmTeamMove = confirmTeamMove;
 window.submitPlayerAnswer = submitPlayerAnswer;
 window.stepStage = stepStage;
 window.stepCurrentTeamStage = delta => stepStage(state.team, delta);
@@ -1295,42 +2905,50 @@ window.toggleEditorFields = toggleEditorFields;
 window.previewGeneratedFormula = previewGeneratedFormula;
 window.saveSlotMission = saveSlotMission;
 window.resetAllGameData = resetAllGameData;
+window.saveMemberCount = saveMemberCount;
+window.saveCalculationSettings = saveCalculationSettings;
+window.savePresentationSettings = savePresentationSettings;
+window.setPublicReveal = setPublicReveal;
+window.openPresentationView = openPresentationView;
+window.closePresentationView = closePresentationView;
+window.togglePresentationFullscreen = togglePresentationFullscreen;
 
-try {
-  const qrNum = Number(new URLSearchParams(window.location.search).get("qr"));
-  if ([1, 2, 3].includes(qrNum)) {
-    const tid = state.team;
-    const qrIdx = state.teams[tid].slots.findIndex(s => s.type === "qr");
-    const targetIdx = qrIdx >= 0 ? qrIdx : 0;
-    state.teams[tid].slots[targetIdx].scannedQr = qrNum;
-    recordLocalOverride(tid, ov => { ov.scannedBySlot[targetIdx] = qrNum; });
-    persistState(true);
-  }
-} catch (_) {}
+
 
 setInterval(() => {
-  let changed = false;
-  [1, 2, 3].forEach(tid => {
-    const t = state.teams[tid];
-    const m = getActiveMission(tid);
-    if (t.running && !m.solved && !t.solvedFinal) {
-      t.totalSec += 1;
-      t.stageSec += 1;
-      changed = true;
+  // 장소 해제 이벤트를 놓치거나 Firebase 반영 순서가 엇갈려도 대기 배정을 재시도한다.
+  const hasPending = Object.keys(state.teams).some(key => ["waiting", "recreation"].includes(state.teams[key]?.ops?.status));
+  if (hasPending) {
+    const dispatched = dispatchWaitingTeams();
+    if (dispatched) {
+      persistState(true);
+      if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
+      if (!document.getElementById("masterView").classList.contains("hidden")) renderMaster();
+      if (!document.getElementById("playerView").classList.contains("hidden")) renderPlayer();
     }
-  });
-  if (changed) {
-    persistState(false);
-    if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
-    if (!document.getElementById("masterView").classList.contains("hidden")) renderMaster();
   }
+  const anyRunning = Object.keys(state.teams).some(key => state.teams[key]?.running || state.teams[key]?.ops?.recreationActive);
+  if (!anyRunning) return;
+  if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
+  if (presentationOpenInThisTab && !document.getElementById("presentationView").classList.contains("hidden")) renderPresentation();
+  if (!document.getElementById("masterView").classList.contains("hidden")) renderMaster();
 }, 1000);
 
 populateHint4Dropdown();
 populatePresetDropdown();
-selectTeam(state.team);
+renderJoinTeamOptions();
+renderTeamSelectors();
+if (deviceTeamChosen) {
+  let rememberedTeam = 0;
+  try { rememberedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)) || 0; } catch (_) {}
+  selectTeam(rememberedTeam || state.team);
+} else {
+  showTeamJoinGate();
+  renderPlayer();
+}
 renderMaster();
 initFirebaseSync();
 </script>
+<!-- v10: first-visit participant team selection; defer QR scan attribution until a team is selected -->
 </body>
 </html>

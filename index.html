@@ -473,7 +473,7 @@
       <div class="details-body">
       <h3>팀별 3문제 세트 작성 · 외부 문제 테이블 추가</h3>
       <div style="margin-bottom:12px;">
-        <label class="muted">외부 문제 테이블 불러오기 (JSON 배열 — 기존 테이블에 추가)</label>
+        <label class="muted">외부 문제 테이블 불러오기 (JSON 배열 — 기존 문제은행에 추가)</label>
         <input id="mExternalTableInput" type="file" accept=".json,application/json" onchange="importExternalProblemTable(event)" />
         <p id="mExternalTableStatus" class="muted" style="margin:6px 0 0;"></p>
       </div>
@@ -655,11 +655,11 @@ const DEFAULT_TABLE = [
 let tempGeneratedNum = null;
 let unlockedStaffSession = false;
 let isApplyingRemote = false;
-let lastLocalWriteTs = 0;
 let localOverrides = { teams: {} };
 let dbRef = null;
 let lastSyncedState = null;
 let firebaseWriteQueue = Promise.resolve(); let pendingFirebaseWrites = 0;
+let startupStateSnapshot = null;
 let previewEndingOnly = false;
 const QR_BASE_SCAN_LIMIT = 2;
 let pendingQrNum = 0;
@@ -853,7 +853,7 @@ function createInitialState() {
 function normalizeState(parsed) {
   const fresh = createInitialState();
   if (!parsed || typeof parsed !== "object" || !parsed.teams) return fresh;
-  if (Array.isArray(parsed.problemTable) && parsed.problemTable.length > 0) fresh.problemTable = parsed.problemTable.map(normalizeQrSyllableFields);
+  if (Array.isArray(parsed.problemTable)) fresh.problemTable = parsed.problemTable.map(normalizeQrSyllableFields);
   const existingIds = Object.keys(parsed.teams).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 20);
   const requestedCount = Number(parsed.teamCount);
   fresh.teamCount = Math.min(20, Math.max(1, Number.isFinite(requestedCount) && requestedCount > 0 ? Math.floor(requestedCount) : Math.max(3, ...existingIds)));
@@ -907,6 +907,7 @@ try {
     deviceTeamChosen = false;
   }
 } catch (_) { deviceTeamChosen = false; }
+startupStateSnapshot = cloneGameState(state);
 
 function recordLocalOverride(tid, patchFn) {
   if (!localOverrides.teams[tid]) {
@@ -1006,6 +1007,54 @@ function applySyncPatchToObject(target, patch) {
   return target;
 }
 
+function problemTableKey(item, index) {
+  return item && item.id != null && String(item.id) !== "" ? `id:${String(item.id)}` : `index:${index}`;
+}
+
+// Merge changed problem-bank entries by stable ID instead of replacing the
+// entire array. This preserves additions made by another admin/device.
+function mergeProblemTableChanges(latestValue, previousValue, currentValue) {
+  const latest = Array.isArray(latestValue) ? cloneGameState(latestValue) : [];
+  const previous = Array.isArray(previousValue) ? previousValue : [];
+  const current = Array.isArray(currentValue) ? currentValue : [];
+  const beforeMap = new Map(previous.map((item, index) => [problemTableKey(item, index), item]));
+  const afterMap = new Map(current.map((item, index) => [problemTableKey(item, index), item]));
+  const changedKeys = new Set([...beforeMap.keys(), ...afterMap.keys()]);
+
+  changedKeys.forEach(key => {
+    const beforeHas = beforeMap.has(key);
+    const afterHas = afterMap.has(key);
+    const beforeItem = beforeMap.get(key);
+    const afterItem = afterMap.get(key);
+    if (beforeHas === afterHas && JSON.stringify(beforeItem) === JSON.stringify(afterItem)) return;
+
+    const findIndex = () => latest.findIndex((item, index) => problemTableKey(item, index) === key);
+    const existingIndex = findIndex();
+    if (!afterHas) {
+      if (existingIndex >= 0) latest.splice(existingIndex, 1);
+    } else {
+      const normalized = normalizeQrSyllableFields(cloneGameState(afterItem));
+      if (existingIndex >= 0) latest[existingIndex] = normalized;
+      else latest.push(normalized);
+    }
+  });
+  return latest;
+}
+
+function applyGameSyncPatch(target, patch, previousSnapshot, currentSnapshot) {
+  const ordinaryPatch = { ...(patch || {}) };
+  delete ordinaryPatch.problemTable;
+  applySyncPatchToObject(target, ordinaryPatch);
+  if (JSON.stringify(previousSnapshot?.problemTable || []) !== JSON.stringify(currentSnapshot?.problemTable || [])) {
+    target.problemTable = mergeProblemTableChanges(
+      target.problemTable,
+      previousSnapshot?.problemTable,
+      currentSnapshot?.problemTable
+    );
+  }
+  return target;
+}
+
 function applyCommittedFirebaseState(value) {
   if (!value) return;
   const localTeam = state.team;
@@ -1016,60 +1065,108 @@ function applyCommittedFirebaseState(value) {
     try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
   }
   lastSyncedState = cloneGameState(state);
+  if (!startupStateSnapshot) startupStateSnapshot = cloneGameState(lastSyncedState);
+  const qrWasApplied = applyPendingQrScan();
   applyLocalOverridesToState();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   isApplyingRemote = false;
   firebaseReady = true;
   setSyncPill("실시간 동기화 연결됨", true);
   rerenderVisibleViews();
+  if (qrWasApplied) persistState(true);
 }
 
 function persistState(pushRemote = true) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-  if (pushRemote && !isApplyingRemote && dbRef && lastSyncedState) {
-    const snapshot = cloneGameState(state);
-    pendingFirebaseWrites++;
-    firebaseWriteQueue = firebaseWriteQueue.catch(() => {}).then(async () => {
-      const patch = buildSyncPatch(lastSyncedState, snapshot);
-      if (!Object.keys(patch).length) return null;
-      lastLocalWriteTs = Date.now();
-      // Apply this device's changed leaves to the latest database value inside
-      // a root transaction. Concurrent edits to unrelated teams/fields survive.
-      const result = await runTransaction(dbRef, current => {
-        const base = current && typeof current === "object"
-          ? cloneGameState(current)
-          : cloneGameState(snapshot);
-        return applySyncPatchToObject(base, patch);
-      });
-      if (!result.committed) throw new Error("Firebase transaction was not committed");
-      const committedValue = result.snapshot.val();
-      if (committedValue) lastSyncedState = normalizeState(committedValue);
-      return committedValue;
-    }).then(committedValue => {
-      pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
-      if (committedValue && pendingFirebaseWrites === 0) {
-        applyCommittedFirebaseState(committedValue);
-      }
-    }).catch(() => {
-      pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
-      setSyncPill("동기화 오류 · 재연결 필요", false);
-    });
+  if (!pushRemote || isApplyingRemote || !dbRef) return;
+
+  // If Firebase has not delivered its first snapshot yet, remember edits made
+  // during this page session. The initial server snapshot must not erase them.
+  if (!lastSyncedState) {
+    const baseline = startupStateSnapshot || createInitialState();
+    buildSyncPatch(baseline, state); // capture the local delta for the first Firebase reconciliation
+    setSyncPill("서버 동기화 대기 · 변경사항 임시 보관", false);
+    return;
   }
+
+  const snapshot = cloneGameState(state);
+  pendingFirebaseWrites++;
+  firebaseWriteQueue = firebaseWriteQueue.catch(() => {}).then(async () => {
+    const previousSnapshot = cloneGameState(lastSyncedState);
+    const patch = buildSyncPatch(previousSnapshot, snapshot);
+    if (!Object.keys(patch).length) return null;
+    const result = await runTransaction(dbRef, current => {
+      const base = current && typeof current === "object"
+        ? cloneGameState(current)
+        : cloneGameState(snapshot);
+      return applyGameSyncPatch(base, patch, previousSnapshot, snapshot);
+    });
+    if (!result.committed) throw new Error("Firebase transaction was not committed");
+    const committedValue = result.snapshot.val();
+    if (committedValue) lastSyncedState = normalizeState(committedValue);
+    return committedValue;
+  }).then(committedValue => {
+    pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+    if (committedValue && pendingFirebaseWrites === 0) {
+      applyCommittedFirebaseState(committedValue);
+    }
+  }).catch(err => {
+    pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+    console.warn("Firebase state write failed:", err);
+    setSyncPill("동기화 오류 · 로컬 변경 보존 중", false);
+  });
 }
 
-function rerenderVisibleViews() {
-  renderJoinTeamOptions();
-  renderTeamSelectors();
-  populatePresetDropdown(document.getElementById("mPresetSelect").value);
-  renderPlayer();
-  renderFinalAndEnding();
-  if (!document.getElementById("agentView").classList.contains("hidden")) renderAgent();
-  if (presentationOpenInThisTab && !document.getElementById("presentationView").classList.contains("hidden")) renderPresentation();
-  if (!document.getElementById("masterView").classList.contains("hidden")) {
-    renderMaster();
-    loadHintSettingsToEditor();
-    onEditorSelectionChange();
+function reconcileFirebaseSnapshot(remoteValue) {
+  if (pendingFirebaseWrites > 0) return;
+
+  const baseline = cloneGameState(lastSyncedState || startupStateSnapshot || state);
+  const localSnapshot = cloneGameState(state);
+  const localPatch = buildSyncPatch(baseline, localSnapshot);
+
+  // No local edits since the last confirmed server state: accept the server.
+  if (remoteValue && !Object.keys(localPatch).length) {
+    applyCommittedFirebaseState(remoteValue);
+    return;
   }
+
+  pendingFirebaseWrites++;
+  firebaseWriteQueue = firebaseWriteQueue.catch(() => {}).then(async () => {
+    const result = await runTransaction(dbRef, current => {
+      const base = current && typeof current === "object"
+        ? cloneGameState(current)
+        : cloneGameState(remoteValue || localSnapshot);
+      return applyGameSyncPatch(base, localPatch, baseline, localSnapshot);
+    });
+    if (!result.committed) throw new Error("Initial/reconcile transaction was not committed");
+    let committedValue = result.snapshot.val();
+
+    // Keep edits made while the first merge transaction was in flight.
+    const latestLocalSnapshot = cloneGameState(state);
+    const followUpPatch = buildSyncPatch(localSnapshot, latestLocalSnapshot);
+    if (Object.keys(followUpPatch).length) {
+      const followUp = await runTransaction(dbRef, current => {
+        const base = current && typeof current === "object"
+          ? cloneGameState(current)
+          : cloneGameState(committedValue);
+        return applyGameSyncPatch(base, followUpPatch, localSnapshot, latestLocalSnapshot);
+      });
+      if (!followUp.committed) throw new Error("Follow-up sync transaction was not committed");
+      committedValue = followUp.snapshot.val();
+    }
+    return committedValue;
+  }).then(committedValue => {
+    pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+    if (committedValue) {
+      lastSyncedState = normalizeState(committedValue);
+      if (!startupStateSnapshot) startupStateSnapshot = cloneGameState(lastSyncedState);
+          if (pendingFirebaseWrites === 0) applyCommittedFirebaseState(committedValue);
+    }
+  }).catch(err => {
+    pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
+    console.warn("Firebase initial/reconcile sync failed:", err);
+    setSyncPill("동기화 오류 · 로컬 변경 보존 중", false);
+  });
 }
 
 function initFirebaseSync() {
@@ -1080,73 +1177,20 @@ function initFirebaseSync() {
     setSyncPill("실시간 동기화 연결 중...", false);
     onValue(dbRef, snap => {
       const val = snap.val();
-      if (val) {
-        // While local transactions are queued, never replace in-progress local
-        // edits with an older listener snapshot. The transaction result merges
-        // the latest remote value and will reconcile the view when the queue drains.
-        if (pendingFirebaseWrites > 0) {
-          setSyncPill("실시간 동기화 연결됨", true);
-          return;
-        }
-        isApplyingRemote = true;
-        let localTeam = state.team;
-        try { const savedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY)); if (Number.isInteger(savedTeam) && savedTeam >= 1 && savedTeam <= 20) localTeam = savedTeam; } catch (_) {}
-        state = normalizeState(val);
-        state.team = Math.min(state.teamCount, Math.max(1, localTeam));
-        if (deviceTeamChosen) { try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {} }
-        lastSyncedState = cloneGameState(state);
-        applyLocalOverridesToState();
-        firebaseReady = true;
-        const qrWasApplied = applyPendingQrScan();
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-        isApplyingRemote = false;
-        if (qrWasApplied) persistState(true);
-        setSyncPill("실시간 동기화 연결됨", true);
-        rerenderVisibleViews();
-      } else {
-        // Initialize an empty shared game atomically. If multiple devices open
-        // the game for the first time together, only the first transaction wins;
-        // later clients load that committed state instead of overwriting it.
-        const initialData = cloneGameState(state);
-        lastLocalWriteTs = Date.now();
-        runTransaction(dbRef, current => current === null ? initialData : undefined)
-          .then(result => {
-            const committedValue = result.snapshot.val();
-            if (committedValue) {
-              const localTeam = state.team;
-              isApplyingRemote = true;
-              state = normalizeState(committedValue);
-              state.team = Math.min(state.teamCount, Math.max(1, localTeam));
-              if (deviceTeamChosen) { try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {} }
-              lastSyncedState = cloneGameState(state);
-              firebaseReady = true;
-              const qrWasApplied = applyPendingQrScan();
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-              isApplyingRemote = false;
-              if (qrWasApplied) persistState(true);
-              setSyncPill("실시간 동기화 연결됨", true);
-              rerenderVisibleViews();
-            } else {
-              firebaseReady = true;
-              setSyncPill("실시간 동기화 연결됨", true);
-              applyDeferredQrAfterSync();
-            }
-          })
-          .catch(() => {
-            firebaseReady = true;
-            setSyncPill("동기화 오류", false);
-            applyDeferredQrAfterSync();
-          });
+      if (pendingFirebaseWrites > 0) {
+        setSyncPill("실시간 동기화 처리 중...", false);
+        return;
       }
-    }, () => {
-      firebaseReady = true;
-      setSyncPill("동기화 연결 실패", false);
-      applyDeferredQrAfterSync();
+      reconcileFirebaseSnapshot(val);
+    }, err => {
+      firebaseReady = false;
+      console.warn("Firebase listener failed:", err);
+      setSyncPill("동기화 연결 실패 · 로컬 데이터 유지", false);
     });
-  } catch (_) {
-    firebaseReady = true;
-    setSyncPill("Firebase 초기화 오류", false);
-    applyDeferredQrAfterSync();
+  } catch (err) {
+    firebaseReady = false;
+    console.warn("Firebase initialization failed:", err);
+    setSyncPill("Firebase 초기화 오류 · 로컬 데이터 유지", false);
   }
 }
 
@@ -2455,7 +2499,7 @@ function importExternalProblemTable(ev) {
       let added = 0, lastId = "";
       arr.forEach((item, idx) => {
         if (!item || !["qr", "chosung", "number"].includes(item.type)) return;
-        const id = `ext_${Date.now()}_${idx}`;
+        const id = `ext_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${idx}`;
         const label = item.label || (
           item.type === "qr" ? `[QR] ${item.qrAnswer || "추가"}`
           : item.type === "chosung" ? `[초성] ${item.chosung || item.chosungAnswer || "추가"}`

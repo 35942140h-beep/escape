@@ -1260,6 +1260,13 @@ function getTeamDisplayName(tid) {
 function escapeAttr(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/\"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+function draftTeamName(tid, value) {
+  const team = state.teams[Number(tid)];
+  if (!team) return;
+  // Keep in-progress text in memory so a remote refresh cannot discard it.
+  team.teamName = String(value ?? "").slice(0, 24);
+}
+
 function updateTeamIdentity(tid, field, value) {
   if (!requireStaffSession("팀 정보 수정")) return;
   const team = state.teams[tid];
@@ -1273,7 +1280,7 @@ function updateTeamIdentity(tid, field, value) {
     for (let n = 1; n <= state.teamCount; n++) state.teams[n].earlyStart = early.has(n);
   }
   persistState(true);
-  renderMaster();
+  renderMaster({ preserveTeamNameFocus: false });
   renderTeamSelectors();
 }
 function missionRoomForTeam(tid) {
@@ -2337,7 +2344,18 @@ function showMasterSection(index) {
   });
 }
 
-function renderMaster() {
+function renderMaster(options = {}) {
+  // A Firebase snapshot can redraw the master cards while an operator is typing.
+  // Preserve the focused team-name field and caret across that redraw.
+  const activeNameInput = options.preserveTeamNameFocus === false
+    ? null
+    : (document.activeElement?.matches?.("[data-team-name-input]") ? {
+        teamId: Number(document.activeElement.dataset.teamNameInput),
+        value: document.activeElement.value,
+        selectionStart: document.activeElement.selectionStart,
+        selectionEnd: document.activeElement.selectionEnd,
+        selectionDirection: document.activeElement.selectionDirection || "none"
+      } : null);
   const statuses = { inMission:0, waiting:0, recreation:0, notStarted:0, finished:0 };
   for (let tid=1; tid<=state.teamCount; tid++) { const key=state.teams[tid]?.ops?.status || "notStarted"; statuses[key]=(statuses[key]||0)+1; }
   const prioritySummary = document.getElementById("masterPrioritySummary");
@@ -2379,7 +2397,7 @@ function renderMaster() {
         <span class="muted">${t.running ? "▶ 진행" : "⏸ 정지"} · ${fmtTime(liveTotalSec)}</span>
       </div>
       <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; margin-top:10px;">
-        <label class="muted" style="font-size:0.82rem;">팀 이름<input type="text" maxlength="24" value="${escapeAttr(t.teamName || "")}" placeholder="예: 무지개팀" onchange="updateTeamIdentity(${tid}, 'name', this.value)" style="display:block; width:100%; margin-top:4px;"></label>
+        <label class="muted" style="font-size:0.82rem;">팀 이름<input data-team-name-input="${tid}" type="text" maxlength="24" value="${escapeAttr(t.teamName || "")}" placeholder="예: 무지개팀" oninput="draftTeamName(${tid}, this.value)" onchange="updateTeamIdentity(${tid}, 'name', this.value)" style="display:block; width:100%; margin-top:4px;"></label>
         <label style="display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:0.88rem;"><input type="checkbox" ${isEarlyTeam(tid) ? "checked" : ""} onchange="updateTeamIdentity(${tid}, 'early', this.checked)"> 선발대</label>
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;">
@@ -2411,6 +2429,23 @@ function renderMaster() {
       </div>
     `;
     wrap.appendChild(card);
+  }
+  if (activeNameInput) {
+    const replacement = wrap.querySelector(`[data-team-name-input="${activeNameInput.teamId}"]`);
+    if (replacement) {
+      replacement.value = activeNameInput.value;
+      draftTeamName(activeNameInput.teamId, activeNameInput.value);
+      replacement.focus({ preventScroll: true });
+      if (Number.isInteger(activeNameInput.selectionStart) && Number.isInteger(activeNameInput.selectionEnd)) {
+        try {
+          replacement.setSelectionRange(
+            activeNameInput.selectionStart,
+            activeNameInput.selectionEnd,
+            activeNameInput.selectionDirection
+          );
+        } catch (_) {}
+      }
+    }
   }
   const manualModeBtn = document.getElementById("manualDispatchModeBtn");
   if (manualModeBtn) {
@@ -3012,6 +3047,7 @@ window.selectMasterFocusTeam = selectMasterFocusTeam;
 window.toggleManualDispatchMode = toggleManualDispatchMode;
 window.manuallyDispatchTeam = manuallyDispatchTeam;
 window.requestRoomWaitlist = requestRoomWaitlist;
+window.draftTeamName = draftTeamName;
 window.updateTeamIdentity = updateTeamIdentity;
 window.setTeamRecreation = setTeamRecreation;
 window.setCurrentTeamRecreation = active => setTeamRecreation(state.team, active);
@@ -3088,6 +3124,6 @@ if (deviceTeamChosen) {
 renderMaster();
 initFirebaseSync();
 </script>
-<!-- v24: no-charge QR rescan, master editor sync, intro moved into join gate, hide dead answer fields after 3 missions -->
+<!-- v25: preserve focused team-name text/caret across realtime master rerenders; sync name draft and save on change -->
 </body>
 </html>

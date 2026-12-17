@@ -56,8 +56,8 @@
     .t5 { color: var(--warn); font-weight: 700; }
     .t8 { color: var(--err); font-weight: 700; }
     .hidden { display: none !important; }
-    #teamJoinGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(2,6,23,.96); }
-    .join-card { width:min(100%,560px); background:var(--card); border:1px solid #475569; border-radius:18px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+    #teamJoinGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(2,6,23,.96); overflow-y:auto; }
+    .join-card { width:min(100%,560px); background:var(--card); border:1px solid #475569; border-radius:18px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.4); margin:auto; }
     .join-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:18px 0; }
     .join-team-btn { min-height:64px; font-size:1.05rem; }
     .join-staff { width:100%; margin-top:8px; background:transparent; border:1px solid #64748b; color:var(--muted); }
@@ -143,6 +143,11 @@
   <div class="join-card">
     <h1 id="joinTitle" style="margin:0 0 8px;color:var(--accent);">신탄진 방탈출</h1>
     <h2 style="margin:0 0 8px;">참가할 팀을 선택하세요</h2>
+    <div class="role-hero">
+      <div class="eyebrow">MISSION BRIEFING · SHINTANJIN</div>
+      <h2>봉인된 기록을 복구하라</h2>
+      <p>세 가지 미션에 흩어진 단서를 모으세요. 모든 미션을 해결하면 마지막 잠금장치가 열립니다. 팀원들과 단서를 나누고, 최종 네 자리 암호를 완성하세요.</p>
+    </div>
     <p class="muted" style="margin:0;line-height:1.6;">선택한 팀은 이 기기에 저장됩니다. 다시 접속하거나 새로고침해도 같은 팀으로 연결됩니다. 팀 변경은 진행요원에게 요청해 주세요.</p>
     <p id="joinTeamStatus" class="muted" role="status" style="margin:10px 0 8px;">마스터가 설정한 팀 목록을 불러오는 중입니다.</p>
     <div id="joinTeamGrid" class="join-grid"></div>
@@ -167,11 +172,6 @@
 
   <!-- 1. 참가자 화면 -->
   <section id="playerView">
-    <div class="role-hero">
-      <div class="eyebrow">MISSION BRIEFING · SHINTANJIN</div>
-      <h2>봉인된 기록을 복구하라</h2>
-      <p>세 가지 미션에 흩어진 단서를 모으세요. 모든 미션을 해결하면 마지막 잠금장치가 열립니다. 팀원들과 단서를 나누고, 최종 네 자리 암호를 완성하세요.</p>
-    </div>
     <div id="pMissionStepper" class="mission-stepper" aria-label="미션 진행 상황"></div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -690,6 +690,13 @@ function applyPendingQrScan() {
   const qrIdx = team.slots.findIndex(slot => slot.type === "qr");
   const targetIdx = qrIdx >= 0 ? qrIdx : 0;
   const mission = team.slots[targetIdx];
+  // v24: re-opening a QR the team already scanned must not spend another chance.
+  const alreadyScanned = [...new Set([...(mission.scannedQrs || []), ...(Number(mission.scannedQr) ? [Number(mission.scannedQr)] : [])])].includes(qrNum);
+  if (alreadyScanned) {
+    qrScanNoticeTeam = tid;
+    qrScanNotice = `QR코드 ${qrNum}은(는) 이미 스캔한 단서입니다. 스캔 기회는 ${used}/${limit}회 그대로입니다.`;
+    return false;
+  }
   team.qrScansUsed = used + 1;
   mission.scannedQr = qrNum;
   mission.scannedQrs = [...new Set([...(mission.scannedQrs || []), qrNum])].filter(n => [1,2,3].includes(n));
@@ -719,7 +726,7 @@ function generateHardMathOneExpr() {
   const hardTemplates = [
     `log_${logBase}(${logArg}) + (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°)) - ${k}`,
     `((ln(e^${p}) / ${p}) * (sec^2(${trigAngleDeg}°) - tan^2(${trigAngleDeg}°)))`,
-    `((log_10(1000) - 2) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) - (2 * cos(60°))`,
+    `((log_10(1000) - 2) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) - (2 * cos(60°)) + 1`,
     `(((${k}^3 - ${k}^3 + 1) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) + log_${logBase}(${logArg}) - ${k})`
   ];
   return hardTemplates[randInt(0, hardTemplates.length - 1)];
@@ -737,7 +744,7 @@ function generateStableMathOneExpr(tid) {
   const templates = [
     `log_${logBase}(${logArg}) + (sin^2(${angle}°) + cos^2(${angle}°)) - ${k}`,
     `((ln(e^${p}) / ${p}) * (sec^2(${angle}°) - tan^2(${angle}°)))`,
-    `((log_10(1000) - 2) * (sin^2(${angle}°) + cos^2(${angle}°))) - (2 * cos(60°))`,
+    `((log_10(1000) - 2) * (sin^2(${angle}°) + cos^2(${angle}°))) - (2 * cos(60°)) + 1`,
     `(((${k}^3 - ${k}^3 + 1) * (sin^2(${angle}°) + cos^2(${angle}°))) + log_${logBase}(${logArg}) - ${k})`
   ];
   return templates[id % templates.length];
@@ -864,10 +871,11 @@ function createTeamState(tid) {
   };
 }
 
-function createInitialState() {
+function createInitialState(teamCount = 3) {
+  const safeTeamCount = Math.min(20, Math.max(1, Math.floor(Number(teamCount) || 3)));
   const teams = {};
-  for (let tid = 1; tid <= 3; tid++) teams[tid] = createTeamState(tid);
-  return { team: 1, teamCount: 3, operationLogs: {}, opsConfig: { followReleased: false, earlyTeams: [1, 2] }, baseUrl: defaultBaseUrl, endingImageData: "", problemTable: DEFAULT_TABLE.map(x => ({ ...x })), settings: { personName: "홍지수 형제", personAge: 35, personBirthDate: "", eventDate: "", showPublicTeam: true, showPublicTimer: false, showPublicClue: true }, teams };
+  for (let tid = 1; tid <= safeTeamCount; tid++) teams[tid] = createTeamState(tid);
+  return { team: 1, teamCount: safeTeamCount, operationLogs: {}, opsConfig: { followReleased: false, earlyTeams: [1, 2].filter(tid => tid <= safeTeamCount) }, baseUrl: defaultBaseUrl, endingImageData: "", problemTable: DEFAULT_TABLE.map(x => ({ ...x })), settings: { personName: "홍지수 형제", personAge: 35, personBirthDate: "", eventDate: "", showPublicTeam: true, showPublicTimer: false, showPublicClue: true }, teams };
 }
 
 function normalizeState(parsed) {
@@ -1706,11 +1714,15 @@ function renderPlayer() {
   document.getElementById("pAnswerInput").disabled = !canPlayMission;
   document.getElementById("pSubmitAnswerBtn").disabled = !canPlayMission;
   if (!canPlayMission) {
+    // v24: with nothing to answer (waiting or "본 게임 미션 완료") hide the dead
+    // label/input/feedback too, not only the buttons.
+    ["pAnswerLabel", "pAnswerInput", "pFeedback"].forEach(id => document.getElementById(id).classList.add("hidden"));
     document.getElementById("pTitle").textContent = ops.status === "finished" ? "본 게임 미션 완료" : "미션 장소 배정 대기 중";
     document.getElementById("pDesc").textContent = ops.status === "finished" ? "진행요원의 안내에 따라 최종 암호 단계로 이동하세요." : "현재는 대기 또는 레크리에이션 시간입니다. 진행요원이 장소 입장을 안내하면 미션을 시작하세요.";
     ["pQrArea", "pChosungArea", "pNumArea"].forEach(id => document.getElementById(id).classList.add("hidden"));
     return;
   }
+  ["pAnswerLabel", "pAnswerInput", "pFeedback"].forEach(id => document.getElementById(id).classList.remove("hidden"));
   const reveal = t.publicReveal || {};
   if (m.type === "chosung" && reveal.stage === playerStage && reveal.chosungHint && m.chosungHint) {
     document.getElementById("pChosungHint").textContent = `힌트: ${m.chosungHint}`;
@@ -2753,8 +2765,9 @@ function resetAllGameData() {
   if (!requireStaffSession("전체 게임 초기화")) return;
   if (!confirm("모든 팀 데이터와 설정을 초기화할까요?")) return;
   localOverrides = { teams: {} };
+  const preservedTeamCount = Math.min(20, Math.max(1, Number(state.teamCount) || 3));
   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-  state = createInitialState();
+  state = createInitialState(preservedTeamCount);
   renderTeamSelectors();
   persistState(true);
   populatePresetDropdown();
@@ -2840,6 +2853,7 @@ function renderTeamSelectors() {
   const hintCurrent = document.getElementById("mHintTeamSelect")?.value;
   const editorCurrent = document.getElementById("mTeamSelect")?.value;
   const selector = document.getElementById("teamSelector");
+  if (!selector) return;
   selector.innerHTML = "";
   for (let tid = 1; tid <= state.teamCount; tid++) {
     const button = document.createElement("button");
@@ -2898,6 +2912,31 @@ function selectTeam(tid, lockDevice = false) {
   renderFinalAndEnding();
   renderAgent();
   if (presentationOpenInThisTab && !document.getElementById("presentationView").classList.contains("hidden")) renderPresentation();
+}
+
+function rerenderVisibleViews() {
+  // The participant join gate must be refreshed after Firebase delivers the
+  // master's teamCount; otherwise the screen can remain stuck on stale options.
+  renderJoinTeamOptions();
+  renderTeamSelectors();
+
+  const isVisible = id => {
+    const el = document.getElementById(id);
+    return Boolean(el && !el.classList.contains("hidden"));
+  };
+  if (isVisible("playerView")) renderPlayer();
+  if (isVisible("finalView")) renderFinalAndEnding();
+  if (isVisible("agentView")) renderAgent();
+  if (isVisible("masterView")) {
+    renderMaster();
+    // v24: master editor forms read from state too, so a sync must refresh them
+    // as well; otherwise a stale form overwrites another device's values.
+    // (loadCalculationSettingsToEditor keeps the focused input untouched.)
+    populatePresetDropdown();
+    loadHintSettingsToEditor();
+    onEditorSelectionChange();
+  }
+  if (presentationOpenInThisTab && isVisible("presentationView")) renderPresentation();
 }
 
 function switchMode(mode) {
@@ -2968,6 +3007,7 @@ window.selectTeam = selectTeam;
 window.applyTeamCount = applyTeamCount;
 window.startTeamOperation = startTeamOperation;
 window.renderMasterFocusTeam = renderMasterFocusTeam;
+window.rerenderVisibleViews = rerenderVisibleViews;
 window.selectMasterFocusTeam = selectMasterFocusTeam;
 window.toggleManualDispatchMode = toggleManualDispatchMode;
 window.manuallyDispatchTeam = manuallyDispatchTeam;
@@ -3048,6 +3088,6 @@ if (deviceTeamChosen) {
 renderMaster();
 initFirebaseSync();
 </script>
-<!-- v22: wait for authoritative team count; stable legacy math answers; preserve local edits during Firebase commit -->
+<!-- v24: no-charge QR rescan, master editor sync, intro moved into join gate, hide dead answer fields after 3 missions -->
 </body>
 </html>

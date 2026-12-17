@@ -144,6 +144,7 @@
     <h1 id="joinTitle" style="margin:0 0 8px;color:var(--accent);">신탄진 방탈출</h1>
     <h2 style="margin:0 0 8px;">참가할 팀을 선택하세요</h2>
     <p class="muted" style="margin:0;line-height:1.6;">선택한 팀은 이 기기에 저장됩니다. 다시 접속하거나 새로고침해도 같은 팀으로 연결됩니다. 팀 변경은 진행요원에게 요청해 주세요.</p>
+    <p id="joinTeamStatus" class="muted" role="status" style="margin:10px 0 8px;">마스터가 설정한 팀 목록을 불러오는 중입니다.</p>
     <div id="joinTeamGrid" class="join-grid"></div>
     <button type="button" class="btn join-staff" onclick="enterStaffFromJoinGate()">진행요원 / 마스터로 접속</button>
   </div>
@@ -607,6 +608,7 @@ const STORAGE_KEY = "shintanjinEscape_v4";
 const DEVICE_TEAM_KEY = "shintanjinEscape_deviceTeam_v1";
 let deviceTeamChosen = false;
 let firebaseReady = false;
+let firebaseSyncFailed = false;
 try {
   const rememberedTeam = Number(localStorage.getItem(DEVICE_TEAM_KEY));
   deviceTeamChosen = Number.isInteger(rememberedTeam) && rememberedTeam >= 1 && rememberedTeam <= 20;
@@ -721,6 +723,24 @@ function generateHardMathOneExpr() {
     `(((${k}^3 - ${k}^3 + 1) * (sin^2(${trigAngleDeg}°) + cos^2(${trigAngleDeg}°))) + log_${logBase}(${logArg}) - ${k})`
   ];
   return hardTemplates[randInt(0, hardTemplates.length - 1)];
+}
+
+// Legacy Firebase records may not contain mathOneExpr. Use a stable per-team
+// fallback instead of generating a fresh random expression on every normalizeState().
+function generateStableMathOneExpr(tid) {
+  const id = Math.max(1, Math.floor(Number(tid) || 1));
+  const k = 2 + ((id * 7) % 5);
+  const p = 2 + ((id * 3) % 3);
+  const logBase = 2 + ((id * 5) % 4);
+  const logArg = Math.pow(logBase, k);
+  const angle = [30, 45, 60][id % 3];
+  const templates = [
+    `log_${logBase}(${logArg}) + (sin^2(${angle}°) + cos^2(${angle}°)) - ${k}`,
+    `((ln(e^${p}) / ${p}) * (sec^2(${angle}°) - tan^2(${angle}°)))`,
+    `((log_10(1000) - 2) * (sin^2(${angle}°) + cos^2(${angle}°))) - (2 * cos(60°))`,
+    `(((${k}^3 - ${k}^3 + 1) * (sin^2(${angle}°) + cos^2(${angle}°))) + log_${logBase}(${logArg}) - ${k})`
+  ];
+  return templates[id % templates.length];
 }
 
 // Evaluate only the arithmetic grammar used by the number-card mission.
@@ -870,7 +890,7 @@ function normalizeState(parsed) {
       : base.slots;
     const legacyQrCount = new Set(slots.filter(slot => slot?.type === "qr").flatMap(slot => [...(slot.scannedQrs || []), ...(Number(slot.scannedQr) ? [Number(slot.scannedQr)] : [])])).size;
     const savedQrCount = Number(pt.qrScansUsed);
-    fresh.teams[tid] = { ...base, ...pt, teamName: typeof pt.teamName === "string" ? pt.teamName : "", earlyStart: pt.earlyStart != null ? Boolean(pt.earlyStart) : tid <= 2, qrScansUsed: Number.isFinite(savedQrCount) && savedQrCount >= 0 ? Math.floor(savedQrCount) : legacyQrCount, qrExtraScans: Math.max(0, Math.floor(Number(pt.qrExtraScans) || 0)), stage: Number(pt.stage) || 1, slots, publicReveal: { ...base.publicReveal, ...(pt.publicReveal || {}) }, ops: { ...base.ops, ...(pt.ops || {}), preferredRoom: ["qr", "chosung", "number"].includes(pt.ops?.preferredRoom) ? pt.ops.preferredRoom : null, recreationTotalSec: Math.max(0, Number(pt.ops?.recreationTotalSec) || 0), recreationStartedAt: Number(pt.ops?.recreationStartedAt) > 0 ? Number(pt.ops.recreationStartedAt) : (pt.ops?.recreationActive ? Date.now() : null) }, timerStartedAt: Number(pt.timerStartedAt) > 0 ? Number(pt.timerStartedAt) : (pt.running ? Date.now() : null), mathOneExpr: pt.mathOneExpr || base.mathOneExpr };
+    fresh.teams[tid] = { ...base, ...pt, teamName: typeof pt.teamName === "string" ? pt.teamName : "", earlyStart: pt.earlyStart != null ? Boolean(pt.earlyStart) : tid <= 2, qrScansUsed: Number.isFinite(savedQrCount) && savedQrCount >= 0 ? Math.floor(savedQrCount) : legacyQrCount, qrExtraScans: Math.max(0, Math.floor(Number(pt.qrExtraScans) || 0)), stage: Number(pt.stage) || 1, slots, publicReveal: { ...base.publicReveal, ...(pt.publicReveal || {}) }, ops: { ...base.ops, ...(pt.ops || {}), preferredRoom: ["qr", "chosung", "number"].includes(pt.ops?.preferredRoom) ? pt.ops.preferredRoom : null, recreationTotalSec: Math.max(0, Number(pt.ops?.recreationTotalSec) || 0), recreationStartedAt: Number(pt.ops?.recreationStartedAt) > 0 ? Number(pt.ops.recreationStartedAt) : (pt.ops?.recreationActive ? Date.now() : null) }, timerStartedAt: Number(pt.timerStartedAt) > 0 ? Number(pt.timerStartedAt) : (pt.running ? Date.now() : null), mathOneExpr: typeof pt.mathOneExpr === "string" && pt.mathOneExpr.trim() ? pt.mathOneExpr : generateStableMathOneExpr(tid) };
   });
   for (let tid = 1; tid <= fresh.teamCount; tid++) if (!fresh.teams[tid]) fresh.teams[tid] = createTeamState(tid);
   fresh.team = Math.min(fresh.teamCount, Math.max(1, Number(parsed.team) || 1));
@@ -1055,25 +1075,38 @@ function applyGameSyncPatch(target, patch, previousSnapshot, currentSnapshot) {
   return target;
 }
 
-function applyCommittedFirebaseState(value) {
+function applyCommittedFirebaseState(value, preserveLocalFrom = null) {
   if (!value) return;
   const localTeam = state.team;
+  const latestLocal = cloneGameState(state);
+  const localPatch = preserveLocalFrom
+    ? buildSyncPatch(preserveLocalFrom, latestLocal)
+    : {};
+  let mergedValue = cloneGameState(value);
+  if (Object.keys(localPatch).length) {
+    mergedValue = applyGameSyncPatch(
+      mergedValue, localPatch, preserveLocalFrom, latestLocal
+    );
+  }
   isApplyingRemote = true;
-  state = normalizeState(value);
+  state = normalizeState(mergedValue);
   state.team = Math.min(state.teamCount, Math.max(1, localTeam));
   if (deviceTeamChosen) {
     try { localStorage.setItem(DEVICE_TEAM_KEY, String(state.team)); } catch (_) {}
   }
-  lastSyncedState = cloneGameState(state);
+  // Keep the confirmed server state as the sync baseline. Any local edits
+  // made after the submitted snapshot remain in state and are sent again below.
+  lastSyncedState = normalizeState(value);
   if (!startupStateSnapshot) startupStateSnapshot = cloneGameState(lastSyncedState);
   const qrWasApplied = applyPendingQrScan();
   applyLocalOverridesToState();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   isApplyingRemote = false;
   firebaseReady = true;
+  firebaseSyncFailed = false;
   setSyncPill("실시간 동기화 연결됨", true);
   rerenderVisibleViews();
-  if (qrWasApplied) persistState(true);
+  if (Object.keys(localPatch).length || qrWasApplied) persistState(true);
 }
 
 function persistState(pushRemote = true) {
@@ -1108,7 +1141,7 @@ function persistState(pushRemote = true) {
   }).then(committedValue => {
     pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
     if (committedValue && pendingFirebaseWrites === 0) {
-      applyCommittedFirebaseState(committedValue);
+      applyCommittedFirebaseState(committedValue, snapshot);
     }
   }).catch(err => {
     pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
@@ -1165,6 +1198,8 @@ function reconcileFirebaseSnapshot(remoteValue) {
   }).catch(err => {
     pendingFirebaseWrites = Math.max(0, pendingFirebaseWrites - 1);
     console.warn("Firebase initial/reconcile sync failed:", err);
+    firebaseSyncFailed = true;
+    renderJoinTeamOptions();
     setSyncPill("동기화 오류 · 로컬 변경 보존 중", false);
   });
 }
@@ -1184,13 +1219,17 @@ function initFirebaseSync() {
       reconcileFirebaseSnapshot(val);
     }, err => {
       firebaseReady = false;
+      firebaseSyncFailed = true;
       console.warn("Firebase listener failed:", err);
       setSyncPill("동기화 연결 실패 · 로컬 데이터 유지", false);
+      renderJoinTeamOptions();
     });
   } catch (err) {
     firebaseReady = false;
+    firebaseSyncFailed = true;
     console.warn("Firebase initialization failed:", err);
     setSyncPill("Firebase 초기화 오류 · 로컬 데이터 유지", false);
+    renderJoinTeamOptions();
   }
 }
 
@@ -2728,7 +2767,19 @@ function resetAllGameData() {
 function renderJoinTeamOptions() {
   const grid = document.getElementById("joinTeamGrid");
   if (!grid) return;
+  const status = document.getElementById("joinTeamStatus");
   grid.innerHTML = "";
+  // Do not expose the hard-coded three-team startup defaults while the master
+  // configuration is still loading from Firebase.
+  if (!firebaseReady && !firebaseSyncFailed) {
+    if (status) status.textContent = "마스터가 설정한 팀 목록을 불러오는 중입니다.";
+    return;
+  }
+  if (status) {
+    status.textContent = firebaseSyncFailed
+      ? `서버 연결이 되지 않아 이 기기에 저장된 팀 목록(${state.teamCount}팀)을 표시합니다.`
+      : `마스터가 설정한 ${state.teamCount}개 팀 중 하나를 선택하세요.`;
+  }
   for (let tid = 1; tid <= state.teamCount; tid++) {
     const button = document.createElement("button");
     button.type = "button";
@@ -2761,6 +2812,10 @@ function applyDeferredQrAfterSync() {
 }
 
 function chooseParticipantTeam(tid) {
+  if (!firebaseReady && !firebaseSyncFailed) {
+    alert("팀 목록을 불러오는 중입니다. 잠시 후 다시 선택해 주세요.");
+    return;
+  }
   tid = Number(tid);
   if (!Number.isInteger(tid) || tid < 1 || tid > state.teamCount) return;
   deviceTeamChosen = true;
@@ -2993,6 +3048,6 @@ if (deviceTeamChosen) {
 renderMaster();
 initFirebaseSync();
 </script>
-<!-- v10: first-visit participant team selection; defer QR scan attribution until a team is selected -->
+<!-- v22: wait for authoritative team count; stable legacy math answers; preserve local edits during Firebase commit -->
 </body>
 </html>
